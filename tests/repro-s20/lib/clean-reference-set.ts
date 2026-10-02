@@ -1,7 +1,7 @@
 // The CLEAN REFERENCE SET of the S18 gate-calibration campaign, rebuilt so it
 // can be re-run against the shipped modules.
 //
-// Definition (`Plan/S18_GATE_CALIBRATION_SPEC.md` section 11, line 731,
+// Definition (internal S18 gate calibration spec, section 11, line 731,
 // verbatim): "The clean reference set is 74 released scenes out of 111: 6
 // geometries (sigma 11x6, 8x6, 20x12, 5x3, 3x1.5, 12x8) x SNR 100 / 20 x 4
 // seeds, in both a float32 and a camera-realistic (uint16 + bias + rect-median

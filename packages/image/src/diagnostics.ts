@@ -1,3 +1,4 @@
+import { dmath } from "../../core/src/index.ts";
 import {
   dtypeSaturationLimit,
   type ImageAnalyzerConfig,
@@ -301,7 +302,7 @@ export function computeImageDiagnostics(
   // still clears both easily (its rim values are real signal, not noise
   // extremes).
   const rimNoiseFloor =
-    madSigmaValue * (Math.sqrt(2 * Math.log(Math.max(1, rimCount))) + EDGE_TOUCH_EVT_MARGIN);
+    madSigmaValue * (dmath.sqrt(2 * dmath.log(Math.max(1, rimCount))) + EDGE_TOUCH_EVT_MARGIN);
   const rimSignalThreshold = Math.max(EDGE_TOUCH_FRACTION * (maxValue - medianValue), rimNoiseFloor);
   const rimCarriesSignal = (rimMaxValue - medianValue) > rimSignalThreshold;
   const edgeTouch = signalSignificant && rimCarriesSignal;

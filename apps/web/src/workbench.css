@@ -12,12 +12,21 @@
   overflow: auto;
 }
 
+/* U-03: the header used to be one nowrap row 58 px high with `overflow-x: auto`.
+   Below about 1373 px the language switch and the two project-JSON buttons slid
+   out of that row, and the scrollbar of a 58 px strip is not a control anyone
+   finds — the buttons were simply gone. The row now WRAPS instead of scrolling:
+   at narrow widths the action group moves onto a second line, where it stays
+   visible and clickable at every width the shell allows. */
 .wb-header {
   display: flex;
   align-items: center;
-  gap: 14px;
-  height: 58px;
-  padding: 0 16px;
+  flex-wrap: wrap;
+  gap: 8px;
+  row-gap: 8px;
+  min-height: 58px;
+  padding: 8px 14px;
+  overflow-x: visible;
   border-bottom: 1px solid #1c2431;
   background: linear-gradient(180deg, #131a26 0%, #0c1016 100%);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 8px 20px -14px rgba(0, 0, 0, 0.9);
@@ -45,7 +54,10 @@
   letter-spacing: -0.01em;
 }
 
+/* U-47: without nowrap this badge broke into one, two or three lines depending
+   on the tab, and the whole brand block changed width on every tab switch. */
 .wb-brand-tag {
+  white-space: nowrap;
   font: 500 10px "IBM Plex Mono", ui-monospace, monospace;
   color: #8b94a3;
   border: 1px solid #232b37;
@@ -56,22 +68,70 @@
 
 .wb-tabs {
   display: flex;
-  gap: 3px;
-  margin-left: 18px;
+  gap: 2px;
+  flex-shrink: 0;
   background: rgba(6, 9, 13, 0.55);
   border: 1px solid #1b2330;
   border-radius: 10px;
   padding: 3px;
   box-shadow: inset 0 1.5px 5px rgba(0, 0, 0, 0.4);
+  flex-wrap: nowrap;
+  flex-shrink: 0;
+}
+
+.wb-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  white-space: nowrap;
+}
+
+/* Pushes the action group right while there is room and collapses to nothing
+   when there is not, so the group wraps onto a second line only when it must.
+   An `auto` margin would do the same job on one line but forces the wrap even
+   where everything still fits. */
+.wb-header-spacer {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.wb-mode-pill {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  white-space: nowrap;
+  font: 500 10.5px "IBM Plex Mono", ui-monospace, monospace;
+  letter-spacing: 0.08em;
+  border-radius: 5px;
+  padding: 4px 8px;
+}
+
+.wb-mode-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+
+.wb-brand-link {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  flex: none;
+  text-decoration: none;
+  color: inherit;
 }
 
 .wb-tab {
   background: none;
   border: 1px solid transparent;
   border-radius: 8px;
-  padding: 7px 14px;
+  padding: 6px 11px;
   white-space: nowrap;
-  font: 500 13px "Space Grotesk", sans-serif;
+  font: 500 12.5px "Space Grotesk", sans-serif;
   color: #8b94a3;
   cursor: pointer;
   transition: color 0.12s;
@@ -459,6 +519,25 @@
 
 .img-colorbar-tick[data-align="end"] {
   transform: translateY(-100%);
+}
+
+.img-colorbar-tick.is-marker {
+  color: #f2b33d;
+  font-weight: 600;
+  border-left: 2px solid #f2b33d;
+  padding-left: 4px;
+  white-space: nowrap;
+}
+
+.cviewer-scale-hint {
+  margin: 6px 0 8px;
+  line-height: 1.4;
+}
+
+.cviewer-bg-outside {
+  margin: 6px 0;
+  font: 400 12px "Space Grotesk", sans-serif;
+  color: #c5cdd8;
 }
 
 .img-overlay-canvas {
@@ -1004,3 +1083,923 @@
   align-self: flex-start;
   margin-top: 2px;
 }
+
+.caustic-table-wrap {
+  overflow: auto;
+  max-height: 360px;
+}
+
+.caustic-table {
+  width: 100%;
+  border-collapse: collapse;
+  font: 400 11px "IBM Plex Mono", ui-monospace, monospace;
+  color: #c5cdd8;
+}
+
+.caustic-table th {
+  text-align: left;
+  color: #5c6675;
+  font: 500 10px "IBM Plex Mono", ui-monospace, monospace;
+  letter-spacing: 0.04em;
+  padding: 4px 6px;
+  border-bottom: 1px solid #1c2431;
+}
+
+.caustic-table td {
+  padding: 4px 6px;
+  border-bottom: 1px solid #151b24;
+  vertical-align: middle;
+}
+
+.caustic-table tr.is-selected td {
+  background: rgba(111, 168, 245, 0.07);
+}
+
+.caustic-status-pill {
+  display: inline-block;
+  border: 1px solid;
+  border-radius: 4px;
+  padding: 1px 7px;
+  font: 600 10.5px "IBM Plex Mono", ui-monospace, monospace;
+  letter-spacing: 0.04em;
+}
+
+.caustic-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font: 400 12px "Space Grotesk", sans-serif;
+  color: #c5cdd8;
+  line-height: 1.4;
+}
+
+.caustic-camera-card {
+  margin: 8px 0 4px;
+  padding: 10px 10px 8px;
+  border: 1px solid #1d2634;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #101720 0%, #0b1016 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.caustic-camera-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.caustic-camera-status {
+  font: 400 11px "Space Grotesk", sans-serif;
+  color: #c5cdd8;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.caustic-camera-status.is-missing { color: #f2b33d; }
+.caustic-camera-status.is-set { color: #5ce1a0; }
+
+.caustic-statement-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.caustic-statement-label {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.caustic-statement-note {
+  font: 400 11px "Space Grotesk", sans-serif;
+  color: #8b94a3;
+  line-height: 1.35;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.caustic-advanced {
+  margin: 4px 0 8px;
+  border: 1px solid #1d2634;
+  border-radius: 8px;
+  padding: 6px 8px 8px;
+}
+
+.caustic-advanced-summary {
+  cursor: pointer;
+  font: 500 11px "Space Grotesk", sans-serif;
+  color: #8b94a3;
+  list-style: none;
+}
+
+.caustic-advanced-summary::-webkit-details-marker { display: none; }
+
+.caustic-advanced-summary::before {
+  content: "▸ ";
+  color: #5c6675;
+}
+
+.caustic-advanced[open] > .caustic-advanced-summary::before { content: "▾ "; }
+
+.caustic-plane-row {
+  padding: 8px 0;
+  border-bottom: 1px solid #151b24;
+}
+
+/* [UX-C] campaign table grouping / compact layout */
+.ctable-file-head {
+  font: 400 11px "IBM Plex Mono", ui-monospace, monospace;
+  color: #8b94a3;
+  margin: 0 0 8px;
+}
+.ctable-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 8px;
+}
+.ctable-campaign { table-layout: fixed; }
+.ctable-col-check { width: 28px; }
+.ctable-col-file  { width: 22%; }
+.ctable-col-page  { width: 72px; }
+.ctable-col-z     { width: 108px; }
+.ctable-col-group { width: 16%; }
+.ctable-col-status{ width: 92px; }
+.ctable-col-act   { width: 118px; }
+.ctable-view-btn:disabled {
+  opacity: 0.4;
+  color: #5c6675;
+  cursor: not-allowed;
+}
+.ctable-drop {
+  margin: 0 0 10px;
+}
+.ctable-campaign th,
+.ctable-campaign td {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ctable-campaign td.ctable-col-group,
+.ctable-campaign th.ctable-col-act {
+  white-space: normal;
+  line-height: 1.25;
+  overflow: visible;
+}
+.ctable-group-label {
+  display: block;
+  font: 500 11px "Space Grotesk", sans-serif;
+  color: #e7ecf4;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.ctable-group-id {
+  color: #8b94a3;
+  font-size: 11px;
+}
+.ctable-campaign td:has(input) {
+  overflow: visible;
+  white-space: normal;
+}
+.ctable-group-head td {
+  background: #10161f;
+  padding: 6px 6px;
+  white-space: normal;
+}
+.ctable-group-toggle {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  background: none;
+  border: none;
+  padding: 0;
+  margin: 0;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+.ctable-caret {
+  font: 400 10px "IBM Plex Mono", ui-monospace, monospace;
+  color: #8b94a3;
+  flex: none;
+}
+.ctable-group-reasons {
+  font: 400 10.5px "IBM Plex Mono", ui-monospace, monospace;
+  color: #8b94a3;
+}
+.ctable-row[hidden],
+.caustic-plane-row[hidden],
+.ctable-plane-group > .caustic-plane-row[hidden] {
+  display: none;
+}
+.ctable-frame-caption {
+  font: 600 12px "Space Grotesk", sans-serif;
+  color: #e7ecf4;
+}
+.ctable-plane-group {
+  border-bottom: 1px solid #151b24;
+  padding: 4px 0;
+}
+.ctable-plane-list {
+  max-height: 360px;
+  overflow: auto;
+}
+/* [/UX-C] */
+
+.caustic-axis-grid,
+.caustic-fit-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+/* [UX-B] On-demand campaign frame viewer. */
+.cviewer-stack {
+  position: relative;
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  max-width: 100%;
+  margin: 0 auto;
+  border: 1px solid #1f2833;
+  border-radius: 7px;
+  overflow: hidden;
+  background: #070a0f;
+  box-sizing: border-box;
+}
+
+.cviewer-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+}
+
+.cviewer-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 12px;
+  margin: 8px 0;
+  font: 400 11px "IBM Plex Mono", ui-monospace, monospace;
+  color: #c5cdd8;
+}
+
+.cviewer-metric {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 6px;
+}
+
+.cviewer-bg-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  margin: 8px 0 0;
+  font: 400 12px "IBM Plex Mono", ui-monospace, monospace;
+  color: #c5cdd8;
+}
+
+.cviewer-hg {
+  display: inline-block;
+  margin-right: 6px;
+  font: 400 10.5px "IBM Plex Mono", ui-monospace, monospace;
+  color: #8b94a3;
+  white-space: nowrap;
+}
+
+.cviewer-mode {
+  flex: none;
+}
+
+.cviewer-toolbar .btn-ghost.is-active {
+  border-color: #6FA8F5;
+  color: #e7ecf4;
+}
+
+.cviewer-strip {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 220px;
+  overflow: auto;
+}
+
+.cviewer-zgroup {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.cviewer-zgroup-label {
+  font: 400 10.5px "IBM Plex Mono", ui-monospace, monospace;
+  color: #8b94a3;
+  flex: 0 0 100%;
+}
+
+.cviewer-thumb {
+  padding: 2px;
+  border: 1px solid #1f2833;
+  background: #070a0f;
+}
+
+.cviewer-thumb.is-selected {
+  outline: 2px solid #6FA8F5;
+}
+
+.cviewer-thumb.is-pending {
+  border-style: dashed;
+  border-color: #3a4656;
+}
+
+.cviewer-thumb-canvas {
+  display: block;
+  width: 64px;
+  height: 64px;
+  background: #070a0f;
+}
+
+#caustic-frame-canvas {
+  cursor: default;
+}
+
+/* U-08: four fixed columns collided at 1100 px — "waist position" ran into
+   "Rayleigh", and value and unit fell onto separate lines. The tiles now wrap,
+   and `withUnit` keeps each value and its unit together. */
+.caustic-axis-grid {
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+}
+.caustic-axis-grid .tile-value {
+  white-space: nowrap;
+}
+
+.caustic-override-box {
+  max-width: 480px;
+}
+
+.caustic-aperture-card {
+  margin-top: 12px;
+}
+
+/* 1C-G/1: collapsible aperture-plane card (result column, collapsed by
+   default). The head is a full-width button so the whole summary line is the
+   click and keyboard target. */
+.caustic-aperture-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  width: 100%;
+  flex-wrap: wrap;
+  background: none;
+  border: none;
+  padding: 0;
+  margin: 0;
+  text-align: left;
+  cursor: pointer;
+  color: inherit;
+  font: inherit;
+}
+
+.caustic-aperture-caret {
+  font: 400 10px "IBM Plex Mono", ui-monospace, monospace;
+  color: #8b94a3;
+  flex: none;
+}
+
+.caustic-aperture-summary {
+  font: 400 10.5px "IBM Plex Mono", ui-monospace, monospace;
+  color: #8b94a3;
+  min-width: 0;
+}
+
+.caustic-aperture-action {
+  margin-left: auto;
+  font: 500 10px "IBM Plex Mono", ui-monospace, monospace;
+  color: #6fa8f5;
+  flex: none;
+}
+
+.caustic-aperture-head:hover .caustic-aperture-action {
+  color: #9cc1f5;
+}
+
+.caustic-aperture-body[hidden] {
+  display: none;
+}
+
+.caustic-aperture-body {
+  margin-top: 10px;
+}
+
+.caustic-aperture-table-wrap {
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.caustic-aperture-table {
+  table-layout: auto;
+  width: max-content;
+  min-width: 100%;
+}
+
+.caustic-aperture-table th,
+.caustic-aperture-table td {
+  white-space: nowrap;
+  overflow: visible;
+  text-overflow: clip;
+  padding: 4px 8px;
+}
+
+.caustic-aperture-hint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin-bottom: 8px;
+}
+
+/* 1C-G/2: glyph-only info icon next to a control. The panel of a card in the
+   narrow result / side columns opens back into the column instead of past its
+   right edge, where the column's own overflow would clip it. */
+.mf-info-inline {
+  flex: none;
+  vertical-align: middle;
+}
+
+/* Block-level so the label spans its field column: the info panel anchors to
+   it and would otherwise start at the width of the label text. */
+.caustic-lbl-info {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.caustic-card-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.caustic-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin-bottom: 8px;
+}
+
+.caustic-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font: 400 10.5px "IBM Plex Mono", ui-monospace, monospace;
+  color: #8b94a3;
+}
+
+.caustic-btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+/* U-10: the campaign actions, pinned to the top of the result column. */
+.caustic-action-bar {
+  position: sticky;
+  top: -14px;
+  z-index: 4;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: -14px -14px 0;
+  padding: 10px 14px;
+  border-bottom: 1px solid #1c2431;
+  background: linear-gradient(180deg, #0d1219 0%, #0b0f15 100%);
+  box-shadow: 0 6px 14px -12px rgba(0, 0, 0, 0.9);
+}
+
+.caustic-action-title {
+  font: 500 9.5px "IBM Plex Mono", ui-monospace, monospace;
+  letter-spacing: 0.08em;
+  color: #5c6675;
+  margin-right: 2px;
+}
+
+.caustic-action-spacer { flex: 1; min-width: 8px; }
+
+/* U-12: group text on the left, the group buttons anchored right. */
+.ctable-group-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+}
+
+.ctable-group-acts {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  flex: none;
+}
+
+/* U-09: the header cell carries the label and its explanation. */
+.ctable-th-inner {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.caustic-btn-with-info {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+/* The 330 px side and result columns scroll, so they also CLIP: measured live,
+   a panel anchored to the glyph itself started at x = 108 and ran 60 px past
+   the column edge. The caustic panels therefore anchor to their ROW (the
+   glyph's own anchor goes back to static), which puts them at the column's
+   left — or, for a row in the right half, at its right — and caps them just
+   under the column width. */
+.mf-info-inline,
+.mf-info-inline .mf-info-anchor {
+  position: static;
+}
+
+/* Rows at the bottom of the scrolling settings column open their panel
+   upward: downward there would run past the column's own bottom edge. */
+.caustic-info-up .mf-info-panel {
+  top: auto;
+  bottom: calc(100% + 6px);
+}
+
+.caustic-lbl-info,
+.caustic-check,
+.caustic-btn-row,
+.caustic-card-head,
+.caustic-legend,
+.caustic-progress-head,
+.caustic-handoff-row,
+.caustic-aperture-hint,
+.caustic-camera-card,
+.caustic-camera-head,
+.caustic-statement-label,
+.caustic-advanced {
+  position: relative;
+}
+
+.mf-info-inline .mf-info-panel {
+  max-width: min(320px, calc(100vw - 40px));
+}
+
+.wb-side .mf-info-inline .mf-info-panel,
+.wb-results .mf-info-inline .mf-info-panel {
+  max-width: 296px;
+}
+
+.caustic-pitch-grid > .field-col:last-child .mf-info-panel,
+.wb-results .mf-info-inline .mf-info-panel {
+  right: 0;
+  left: auto;
+}
+
+/* A panel opens downward, so the last controls of the scrolling settings
+   column need scrollable room below them — otherwise the column's own bottom
+   edge cuts the explanation of the two bundle buttons in half. */
+.wb-side.caustic-side {
+  padding-bottom: 130px;
+}
+
+/* 1C-G/4: progress bar. Determinate = a fill of done/total; indeterminate =
+   a full-width fill sliding through the track, which claims no percentage. */
+.caustic-progress {
+  border: 1px solid #202938;
+  border-radius: 9px;
+  background: linear-gradient(180deg, #101720 0%, #0b1016 100%);
+  padding: 9px 11px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.caustic-progress-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+
+.caustic-progress-head .mf-info {
+  margin-left: 8px;
+}
+
+.caustic-progress-phase {
+  font: 600 12px "Space Grotesk", sans-serif;
+  color: #e7ecf4;
+}
+
+.caustic-progress-count,
+.caustic-progress-label,
+.caustic-progress-time {
+  font: 400 10.5px "IBM Plex Mono", ui-monospace, monospace;
+  color: #8b94a3;
+}
+
+.caustic-progress-label {
+  color: #6fa8f5;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 320px;
+}
+
+.caustic-progress-spacer {
+  flex: 1;
+}
+
+.caustic-progress-track {
+  position: relative;
+  height: 5px;
+  border-radius: 3px;
+  background: #161d28;
+  overflow: hidden;
+}
+
+.caustic-progress-fill {
+  height: 100%;
+  border-radius: 3px;
+  background: linear-gradient(90deg, #2e9e6b 0%, #5ce1a0 100%);
+  transition: width 0.12s linear;
+}
+
+.caustic-progress.is-indeterminate .caustic-progress-fill {
+  width: 40% !important;
+  transition: none;
+  animation: caustic-progress-slide 1.1s ease-in-out infinite;
+}
+
+@keyframes caustic-progress-slide {
+  0% {
+    transform: translateX(-110%);
+  }
+  100% {
+    transform: translateX(260%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .caustic-progress.is-indeterminate .caustic-progress-fill {
+    animation: none;
+    width: 100% !important;
+    opacity: 0.5;
+  }
+}
+
+/* [UX-A] guided-flow chrome. Wrapper around .wb-workspace; no global workspace rule. */
+.cflow-workspace { flex: 1; min-height: 0; min-width: 0; display: flex; flex-direction: column; }
+.cflow-workspace > .wb-workspace { flex: 1; min-height: 0; }
+.cflow-bar {
+  flex: none;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid #1c2431;
+  background: linear-gradient(180deg, #101720 0%, #0b1016 100%);
+  padding: 8px 14px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.cflow-list {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 8px 16px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+}
+.cflow-step { flex: none; }
+.cflow-step > button {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: 500 12px "Space Grotesk", sans-serif;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.cflow-label { white-space: nowrap; }
+.cflow-continue { flex: none; white-space: nowrap; }
+.cflow-step.is-done { color: #5CE1A0; }
+.cflow-step.is-current { color: #6FA8F5; }
+.cflow-step.is-blocked { color: #F26D6D; }
+.cflow-step.is-open { color: #8b94a3; }
+.cflow-next { box-shadow: 0 0 0 2px #6FA8F5; border-radius: 8px; }
+label.caustic-check.cflow-next, .field-col.cflow-next { box-shadow: 0 0 0 2px #6FA8F5; border-radius: 8px; padding: 4px 6px; }
+.cflow-hint { margin: 8px 0; padding: 8px 10px; border: 1px solid #3a4a22; background: #141a10; border-radius: 8px; }
+/* U-05: the discard notice used to share this olive card with the friendly
+   "statements still open" hint, and green means "good / done" everywhere else
+   in this interface. A message that says 42 evaluations are gone gets amber. */
+.cflow-alert {
+  margin: 8px 0;
+  padding: 8px 10px;
+  border: 1px solid #5a4318;
+  background: #1d1608;
+  border-radius: 8px;
+  border-left: 3px solid #F2B33D;
+}
+.cflow-alert-title {
+  font: 600 11px "Space Grotesk", sans-serif;
+  color: #F2B33D;
+  margin-bottom: 3px;
+}
+.cflow-alert-body { font: 400 11px "IBM Plex Mono", ui-monospace, monospace; color: #E7D6AE; }
+
+/* U-04: what a running job looks like in the flow bar — a state, not an offer. */
+.cflow-running {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  padding: 3px 8px 3px 6px;
+  border: 1px solid #2b3a52;
+  background: rgba(111, 168, 245, 0.08);
+  border-radius: 8px;
+  white-space: nowrap;
+}
+.cflow-running-spinner {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 2px solid rgba(111, 168, 245, 0.35);
+  border-top-color: #6FA8F5;
+  animation: cflow-spin 0.9s linear infinite;
+  flex: none;
+}
+@keyframes cflow-spin {
+  to { transform: rotate(360deg); }
+}
+.cflow-running-title {
+  font: 600 11px "Space Grotesk", sans-serif;
+  color: #6FA8F5;
+  letter-spacing: 0.04em;
+}
+.cflow-running-detail {
+  font: 400 10.5px "IBM Plex Mono", ui-monospace, monospace;
+  color: #97A1B2;
+}
+.cflow-running-abort { padding: 3px 9px; font-size: 10.5px; }
+@media (prefers-reduced-motion: reduce) {
+  .cflow-running-spinner { animation: none; }
+}
+.cflow-review > summary { cursor: pointer; list-style: none; }
+.cflow-review > summary::-webkit-details-marker { display: none; }
+.cflow-review-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+  padding: 6px 0;
+  border-bottom: 1px solid #151b24;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.cflow-review-row > span { min-width: 0; font: 400 11px "IBM Plex Mono", ui-monospace, monospace; }
+.cflow-hint, .cflow-alert { min-width: 0; overflow-wrap: anywhere; }
+/* The jump buttons carry whole statement names ("Zu „Pixel-Empfindlichkeit über
+   den Sensor“ springen"): they wrap inside the narrow hint card instead of
+   running past its edge (.btn-dashed is nowrap by default). */
+.cflow-review-act { white-space: normal; max-width: 100%; text-align: left; overflow-wrap: anywhere; }
+.cflow-handoff-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 10px;
+  padding: 8px 10px;
+  border: 1px solid #2a4a32;
+  background: #101a14;
+  border-radius: 8px;
+}
+.cflow-status { position: relative; cursor: help; }
+.cflow-status-tip {
+  display: none; position: absolute; top: calc(100% + 6px); left: 0; z-index: 80;
+  box-sizing: border-box; width: max-content; max-width: min(340px, calc(100vw - 40px));
+  padding: 10px 12px; background: linear-gradient(180deg, #131926 0%, #0e141d 100%);
+  border: 1px solid #1d2634; border-radius: 12px; font: 400 12px "Space Grotesk", sans-serif;
+  color: #c5cdd8; letter-spacing: 0; text-transform: none; line-height: 1.45; white-space: normal; pointer-events: none;
+}
+.cflow-status:hover .cflow-status-tip, .cflow-status:focus .cflow-status-tip { display: block; }
+
+@media (prefers-reduced-motion: reduce) {
+  .cflow-bar,
+  .cflow-step,
+  .cflow-next {
+    transition: none;
+    animation: none;
+  }
+}
+
+/* ── Measurement Train Recovery (Stage 4 / Track O) ─────────────────── */
+.measurement-train-card {
+  border-top: 2px solid #3b82f6;
+}
+
+.recovery-comparison-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+@media (max-width: 768px) {
+  .recovery-comparison-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.recovery-column {
+  border-radius: 8px;
+  transition: border-color 0.15s ease;
+}
+
+.recovery-column[data-beam="measured"] {
+  border-left: 3px solid #8b94a3;
+}
+
+.recovery-column[data-beam="source"] {
+  border-left: 3px solid #3b82f6;
+}
+
+.recovery-diagnostics-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.recovery-diagnostic-item {
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+
+.recovery-adoption-card {
+  border-radius: 8px;
+}
+
+.mf-info-panel.mf-info-panel--fixed {
+  position: fixed;
+  display: block;
+  top: 0;
+  left: 0;
+  right: auto;
+  bottom: auto;
+  z-index: 1000;
+  max-width: min(340px, calc(100vw - 24px));
+}
+
+
+/* Caustic: fill-z-sequence helper above the campaign table. */
+.caustic-zseq {
+  margin: 4px 0 8px;
+  border: 1px solid #1d2634;
+  border-radius: 8px;
+  padding: 6px 8px 8px;
+}
+
+.caustic-zseq-summary {
+  cursor: pointer;
+  font: 500 11px "Space Grotesk", sans-serif;
+  color: #8b94a3;
+  list-style: none;
+}
+
+.caustic-zseq-summary::-webkit-details-marker { display: none; }
+
+.caustic-zseq-summary::before {
+  content: "▸ ";
+  color: #5c6675;
+}
+
+.caustic-zseq[open] > .caustic-zseq-summary::before { content: "▾ "; }

@@ -7,7 +7,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { analyzeImage, type ImageAnalysisResult } from "../../packages/api/src/index.ts";
 import { buildAnalysisCsv, buildAnalysisSummaryJson } from "../../apps/web/src/views/image.ts";
-import { sig } from "../../apps/web/src/format.ts";
+import { sigRaw } from "../../apps/web/src/format.ts";
 
 const EMPTY_EXPORT_CONTEXT = { bgRects: [] } as const;
 
@@ -196,11 +196,13 @@ test("CW-07: both exporters carry the physical ellipticity when the result has i
 
 // Mirrors the numeric branch of image.ts's private dash() helper exactly
 // (null/undefined -> em dash, finite number -> 6 significant figures via the
-// same sig() the exporter uses, non-finite -> em dash), so the CSV row
+// same formatter the exporter uses, non-finite -> em dash), so the CSV row
 // expectations below track the real exporter formatting instead of guessing it.
+// The exporter deliberately uses the MACHINE formatter: a CSV cell must stay
+// ASCII and parseable, whatever the interface language is.
 function dashNum(value: number | null | undefined): string {
   if (value === null || value === undefined) return "—";
-  return Number.isFinite(value) ? sig(value, 6) : "—";
+  return Number.isFinite(value) ? sigRaw(value, 6) : "—";
 }
 
 function csvRow(csv: string, key: string): string {

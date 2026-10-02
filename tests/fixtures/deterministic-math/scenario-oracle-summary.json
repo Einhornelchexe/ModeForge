@@ -1,0 +1,160 @@
+{
+  "version": 1,
+  "functions": {
+    "log": {
+      "entries": 1772020,
+      "exact": 1644597,
+      "ulp1": 127423,
+      "ulp2": 0,
+      "violations": 0,
+      "unresolved": 0,
+      "maxUlp": 1,
+      "maxPrecBits": 128,
+      "firstViolation": null
+    },
+    "exp": {
+      "entries": 259308,
+      "exact": 234305,
+      "ulp1": 25003,
+      "ulp2": 0,
+      "violations": 0,
+      "unresolved": 0,
+      "maxUlp": 1,
+      "maxPrecBits": 128,
+      "firstViolation": null
+    },
+    "sin": {
+      "entries": 1678406,
+      "exact": 1621870,
+      "ulp1": 56536,
+      "ulp2": 0,
+      "violations": 0,
+      "unresolved": 0,
+      "maxUlp": 1,
+      "maxPrecBits": 128,
+      "firstViolation": null
+    },
+    "cos": {
+      "entries": 1678406,
+      "exact": 1622419,
+      "ulp1": 55987,
+      "ulp2": 0,
+      "violations": 0,
+      "unresolved": 0,
+      "maxUlp": 1,
+      "maxPrecBits": 128,
+      "firstViolation": null
+    },
+    "atan": {
+      "entries": 0,
+      "exact": 0,
+      "ulp1": 0,
+      "ulp2": 0,
+      "violations": 0,
+      "unresolved": 0,
+      "maxUlp": 0,
+      "maxPrecBits": 0,
+      "firstViolation": null
+    },
+    "atan2": {
+      "entries": 495,
+      "exact": 392,
+      "ulp1": 103,
+      "ulp2": 0,
+      "violations": 0,
+      "unresolved": 0,
+      "maxUlp": 1,
+      "maxPrecBits": 128,
+      "firstViolation": null
+    },
+    "pow": {
+      "entries": 206457,
+      "exact": 202255,
+      "ulp1": 4202,
+      "ulp2": 0,
+      "violations": 0,
+      "unresolved": 0,
+      "maxUlp": 1,
+      "maxPrecBits": 128,
+      "firstViolation": null
+    },
+    "hypot": {
+      "entries": 0,
+      "exact": 0,
+      "ulp1": 0,
+      "ulp2": 0,
+      "violations": 0,
+      "unresolved": 0,
+      "maxUlp": 0,
+      "maxPrecBits": 0,
+      "firstViolation": null
+    },
+    "sqrt": {
+      "entries": 1743916,
+      "exact": 1743916,
+      "ulp1": 0,
+      "ulp2": 0,
+      "violations": 0,
+      "unresolved": 0,
+      "maxUlp": 0,
+      "maxPrecBits": 128,
+      "firstViolation": null
+    }
+  },
+  "capture": {
+    "log": {
+      "calls": 8365297,
+      "unique": 1772020,
+      "inSha256": "bca27c3e7d4a4c22ae1de8f704058a03a25057f2d3ab62cebc55709b69f21ec7",
+      "outSha256": "430945d5777cee35148697d195a178f8570599f692c468599432cf127089d307"
+    },
+    "exp": {
+      "calls": 4140509,
+      "unique": 259308,
+      "inSha256": "ca5c79e0a030534cf6cca8f1f728da6b7b9b8ceb5c14dd94e5661e90ad316d5c",
+      "outSha256": "d25da60d23ec4dd3e27dc178e4482cdf160039309cc493f2edba80e1940ac60a"
+    },
+    "sin": {
+      "calls": 11603982,
+      "unique": 1678406,
+      "inSha256": "d7f09f888b86f6aa0afe82119fdc3a3354f4a2975150a510d098774f042005e4",
+      "outSha256": "020e469f20f202777de9222a94d3c60541ef9daa7e1d776450ca676a09f72e8c"
+    },
+    "cos": {
+      "calls": 11603982,
+      "unique": 1678406,
+      "inSha256": "d7f09f888b86f6aa0afe82119fdc3a3354f4a2975150a510d098774f042005e4",
+      "outSha256": "fab016aae21b76ac0926bafba7b7c9531c4f291e85c31dc825fc1cfef2b3b408"
+    },
+    "atan": {
+      "calls": 0,
+      "unique": 0,
+      "inSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "outSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "atan2": {
+      "calls": 596,
+      "unique": 495,
+      "inSha256": "d2415690a795ae5eae77d87d692a8747e56ca1083fd10515edcc30024913bb8c",
+      "outSha256": "11aaa378eb35d1f53a3a790802659d106b6afa9e18210b2a2f75cded56298c81"
+    },
+    "pow": {
+      "calls": 4088274,
+      "unique": 206457,
+      "inSha256": "a902ab986a67b1e555126cb1ef8a0fed25759a14eba911eb14129e4725f9a253",
+      "outSha256": "7e3e329364b820fe2dc29f752083f57e7f558550efcea2ff8e6f28907eac8941"
+    },
+    "hypot": {
+      "calls": 0,
+      "unique": 0,
+      "inSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "outSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "sqrt": {
+      "calls": 9238015,
+      "unique": 1743916,
+      "inSha256": "8fb3911d8ab7a351d23cb70176014ab2124932d66003d06c20fb460d965076d6",
+      "outSha256": "0bea4ee14d302c51d639be70d36c1c712b86a8254da54ac97ed7f3a39969b3ba"
+    }
+  }
+}

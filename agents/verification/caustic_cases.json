@@ -1,0 +1,352 @@
+{
+  "domain": "caustic",
+  "cases": [
+    {
+      "id": "O-5.1-reference-w0",
+      "description": "Noise-free 12-plane reference design recovers w0 on axis x.",
+      "target": "caustic-fit",
+      "inputs": {
+        "generator": "reference-design",
+        "wavelengthUm": 1.064,
+        "w0Mm": 0.2,
+        "m2": 1.3,
+        "z0Mm": 50,
+        "axis": "x"
+      },
+      "expected": {
+        "w0Mm": 0.2
+      },
+      "toleranceRel": 1e-09,
+      "derivation": "s_j(z)=a z^2+b z+c with truth w0=0.2 mm, 12 planes at ±0.2/0.6/1.0/2.0/2.5/3.0 z_R"
+    },
+    {
+      "id": "O-5.1-reference-z0",
+      "description": "Noise-free reference design recovers z0.",
+      "target": "caustic-fit",
+      "inputs": {
+        "generator": "reference-design",
+        "axis": "x"
+      },
+      "expected": {
+        "z0Mm": 50
+      },
+      "toleranceRel": 1e-09,
+      "derivation": "z0 = 50 mm in the synthetic truth"
+    },
+    {
+      "id": "O-5.1-reference-m2",
+      "description": "Noise-free reference design recovers M2 and reaches fitStatus ready.",
+      "target": "caustic-fit",
+      "inputs": {
+        "generator": "reference-design",
+        "axis": "x"
+      },
+      "expected": {
+        "m2": 1.3,
+        "fitStatus": "ready"
+      },
+      "toleranceRel": 1e-09,
+      "derivation": "M2 = pi w0 theta / lambda with truth 1.3"
+    },
+    {
+      "id": "O-5.2-reference-kappa",
+      "description": "Reference 12-plane design stays well conditioned after scaling.",
+      "target": "caustic-fit",
+      "inputs": {
+        "generator": "reference-design",
+        "axis": "x"
+      },
+      "expected": {
+        "kappaR": 2.7110712378267565
+      },
+      "toleranceRel": 1e-09,
+      "derivation": "Plan O-5.2 (1): kappa_R < 10; measured reference design kappa_R = 2.7110712378267565"
+    },
+    {
+      "id": "O-5.2-collapsed-z",
+      "description": "Ten groups at the same z block on zero span.",
+      "target": "caustic-fit",
+      "inputs": {
+        "generator": "collapsed-z",
+        "count": 10,
+        "axis": "x"
+      },
+      "expected": {
+        "fitStatus": "blocked"
+      },
+      "toleranceRel": 0,
+      "derivation": "z_s = 0 → blocked (Plan O-5.2 design 2)"
+    },
+    {
+      "id": "O-5.2-near-only",
+      "description": "Ten groups inside ±0.05 z_R leave no far planes.",
+      "target": "caustic-fit",
+      "inputs": {
+        "generator": "near-only",
+        "count": 10,
+        "axis": "x"
+      },
+      "expected": {
+        "fitStatus": "review",
+        "nFar": 0
+      },
+      "toleranceRel": 0,
+      "derivation": "Plan O-5.2 (3): review with design-near-far, nFar = 0"
+    },
+    {
+      "id": "O-5.2-equidistant",
+      "description": "Ten equidistant planes over ±2.5 z_R yield 4 near and 2 far groups.",
+      "target": "caustic-fit",
+      "inputs": {
+        "generator": "equidistant-near-far",
+        "count": 10,
+        "axis": "x"
+      },
+      "expected": {
+        "fitStatus": "review",
+        "nNear": 4,
+        "nFar": 2
+      },
+      "toleranceRel": 0,
+      "derivation": "Plan O-5.2 (4): 4 near + 2 far → review design-near-far"
+    },
+    {
+      "id": "O-5.3-one-sided",
+      "description": "Ten groups with only one plane before z0.",
+      "target": "caustic-fit",
+      "inputs": {
+        "generator": "one-sided",
+        "count": 9,
+        "axis": "x"
+      },
+      "expected": {
+        "fitStatus": "review",
+        "nBefore": 1
+      },
+      "toleranceRel": 0,
+      "derivation": "Plan O-5.3 (1): design-one-sided"
+    },
+    {
+      "id": "O-5.3-too-few-groups",
+      "description": "Four groups leave no lack-of-fit degrees of freedom.",
+      "target": "caustic-fit",
+      "inputs": {
+        "generator": "too-few-groups",
+        "axis": "x"
+      },
+      "expected": {
+        "fitStatus": "blocked",
+        "nGroups": 4
+      },
+      "toleranceRel": 0,
+      "derivation": "Plan O-5.3 (2): N < 5 → blocked groups-below-5"
+    },
+    {
+      "id": "O-5.3-m2-boundary",
+      "description": "M2 = 1 - 1e-10 sits inside the canonicalization band.",
+      "target": "caustic-fit",
+      "inputs": {
+        "generator": "m2-boundary",
+        "m2": 0.9999999999,
+        "axis": "x"
+      },
+      "expected": {
+        "m2": 1,
+        "m2CanonicalizedNominal": true
+      },
+      "toleranceRel": 1e-09,
+      "derivation": "Plan O-5.3 (3): canonicalize to M2 = 1"
+    },
+    {
+      "id": "O-5.3-m2-below-one",
+      "description": "M2 = 0.99 is unphysical and blocks the axis fit.",
+      "target": "caustic-fit",
+      "inputs": {
+        "generator": "m2-below-one",
+        "m2": 0.99,
+        "axis": "x"
+      },
+      "expected": {
+        "fitStatus": "blocked",
+        "physicalOk": false
+      },
+      "toleranceRel": 0,
+      "derivation": "Plan O-5.3 (4): m2-below-one"
+    },
+    {
+      "id": "O-4.1-nuw-k3",
+      "description": "Equal weights with K = 3 give nu_w = 2/3.",
+      "target": "caustic-repeat-nuw",
+      "inputs": {
+        "count": 3,
+        "weighting": "equal"
+      },
+      "expected": {
+        "nuW": 0.6666666666666666
+      },
+      "toleranceRel": 1e-12,
+      "derivation": "Plan O-4.1: nu_w = 2/3 for K = 3"
+    },
+    {
+      "id": "O-4.1-nuw-k5",
+      "description": "Equal weights with K = 5 give nu_w = 4/5.",
+      "target": "caustic-repeat-nuw",
+      "inputs": {
+        "count": 5,
+        "weighting": "equal"
+      },
+      "expected": {
+        "nuW": 0.8
+      },
+      "toleranceRel": 1e-12,
+      "derivation": "Plan O-4.1: nu_w = 4/5 for K = 5"
+    },
+    {
+      "id": "O-4.1-nuw-signal",
+      "description": "Signal weights (0.4, 0.3, 0.3) give nu_w = 0.66.",
+      "target": "caustic-repeat-nuw",
+      "inputs": {
+        "count": 3,
+        "weighting": "signal"
+      },
+      "expected": {
+        "nuW": 0.66
+      },
+      "toleranceRel": 1e-12,
+      "derivation": "Plan O-4.1: signal weights pin"
+    },
+    {
+      "id": "O-6.2-boundary-complete",
+      "description": "M2 = 1.05 with 11 % scatter stays complete with ~17 % boundary draws.",
+      "target": "caustic-ensemble-status",
+      "inputs": {
+        "scenario": "boundary-complete",
+        "m2": 1.05,
+        "rho": 0.11,
+        "seed": 1
+      },
+      "expected": {
+        "uncertaintyStatus": "complete",
+        "boundaryFraction": 0.17724609375
+      },
+      "toleranceRel": 1e-09,
+      "derivation": "Plan O-6.2 (a): boundary 17 % ± 2 %, complete; the value moved from 0.18212890625 because the plane groups are now sorted canonically by z before the fit and the draws, so the same ensemble draws the random stream in a different per-group order and ten of 2048 draws land on the boundary differently — same distribution, no structural change."
+    },
+    {
+      "id": "O-6.2-boundary-review",
+      "description": "M2 = 1.00 with 5 % scatter lands in review with ~50 % boundary draws.",
+      "target": "caustic-ensemble-status",
+      "inputs": {
+        "scenario": "boundary-review",
+        "m2": 1.0,
+        "rho": 0.05,
+        "seed": 1
+      },
+      "expected": {
+        "uncertaintyStatus": "review",
+        "boundaryFraction": 0.51953125
+      },
+      "toleranceRel": 1e-09,
+      "derivation": "Plan O-6.2 (b): boundary 50 % ± 2 %, review; the value moved from 0.5244140625 for the same reason as O-6.2-boundary-complete — canonical z order of the plane groups changes the draw sequence, not the distribution."
+    },
+    {
+      "id": "O-6.2-draws-review",
+      "description": "V = 1848 usable draws is review (below 95 %).",
+      "target": "caustic-ensemble-status",
+      "inputs": {
+        "scenario": "draws-review",
+        "validCount": 1848
+      },
+      "expected": {
+        "uncertaintyStatus": "review"
+      },
+      "toleranceRel": 0,
+      "derivation": "Plan O-6.2 (c): V = 1848 review"
+    },
+    {
+      "id": "O-6.2-draws-blocked",
+      "description": "V = 948 usable draws is blocked (below half).",
+      "target": "caustic-ensemble-status",
+      "inputs": {
+        "scenario": "draws-blocked",
+        "validCount": 948
+      },
+      "expected": {
+        "uncertaintyStatus": "blocked"
+      },
+      "toleranceRel": 0,
+      "derivation": "Plan O-6.2 (d): V = 948 blocked"
+    },
+    {
+      "id": "O-8.1-round-aperture-risk",
+      "description": "Round beam with r_ap = 1.3 w is risk on m_model, not clipped by m_lower.",
+      "target": "aperture-margin",
+      "inputs": {
+        "waistRadiusMm": 0.4,
+        "factor": 1.3
+      },
+      "expected": {
+        "marginModel": 1.3,
+        "marginLower": 0.9192388155425117,
+        "status": "risk"
+      },
+      "toleranceRel": 1e-12,
+      "derivation": "Plan O-8.1: m_model 1.3 risk, m_lower 0.919 not clipped"
+    },
+    {
+      "id": "O-8.2-slab-radii",
+      "description": "Slab n = 1.5, t = 20 mm: local-index radii behind entry and before exit.",
+      "target": "slab-radius",
+      "inputs": {
+        "thicknessMm": 20,
+        "refractiveIndex": 1.5,
+        "waistRadiusMm": 0.05,
+        "wavelengthUm": 1.064
+      },
+      "expected": {
+        "behindSurface1Mm": 0.05,
+        "beforeSurface2Mm": 0.10323188369379548,
+        "indexAtSurface1": 1.5,
+        "planeCount": 4
+      },
+      "toleranceRel": 1e-09,
+      "derivation": "Plan O-8.2: 0.050000 / 0.103232 mm, read through walkAperturePlanes (slab reports entry, both surfaces and exit: four planes, F-1B-04)"
+    },
+    {
+      "id": "O-8.3-conditional-three-percent",
+      "description": "3 % clipped draws stay conditional-no-clipping.",
+      "target": "envelope-clipping",
+      "inputs": {
+        "sourceValid": 2048,
+        "clippedFraction": 0.03
+      },
+      "expected": {
+        "propagationStatus": "conditional-no-clipping",
+        "clippingRisk": 0.02978515625,
+        "suppressFromPlaneIndex": null,
+        "clippedAtTightPlane": 61,
+        "survivorsAtTightPlane": 1987
+      },
+      "toleranceRel": 1e-09,
+      "derivation": "Plan O-8.3: 3 % conditional; round(0.03*2048) = 61 clipped draws, risk 61/2048 = 0.02978515625 through simulateMeasuredBeamEnsemble"
+    },
+    {
+      "id": "O-8.3-unmodeled-ten-percent",
+      "description": "10 % clipped draws suppress the band from that plane.",
+      "target": "envelope-clipping",
+      "inputs": {
+        "sourceValid": 2048,
+        "clippedFraction": 0.1
+      },
+      "expected": {
+        "propagationStatus": "clipping-unmodeled",
+        "clippingRisk": 0.10009765625,
+        "suppressFromPlaneIndex": 1,
+        "clippedAtTightPlane": 205,
+        "survivorsAtTightPlane": 1843
+      },
+      "toleranceRel": 1e-09,
+      "derivation": "Plan O-8.3: 10 % unmodeled from plane 1; round(0.1*2048) = 205 clipped draws, risk 205/2048 = 0.10009765625 exactly (F-1B-03 precision pin)"
+    }
+  ]
+}

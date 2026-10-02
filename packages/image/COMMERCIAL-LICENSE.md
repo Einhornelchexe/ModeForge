@@ -10,7 +10,8 @@ If those terms do not fit your use case — closed-source products, SaaS without
 disclosure, OEM integration — a **separate commercial license is available**. Contact the
 author via the repository owner profile or <https://rholabs.de>.
 
-Everything else in this repository outside `packages/image` is MIT-licensed; see the
-top-level [LICENSING.md](../../LICENSING.md) for the exact map.
+The caustic and back-calculation physics in `packages/caustic` follows the same terms.
+Everything else in this repository is MIT-licensed; see the top-level
+[LICENSING.md](../../LICENSING.md) for the exact map.
 
 © 2026 Patrick Feix (Rho-Labs)

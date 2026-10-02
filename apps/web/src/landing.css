@@ -69,6 +69,8 @@
 }
 
 .ld-lang-btn {
+  display: inline-block;
+  text-decoration: none;
   border: none;
   border-radius: 6px;
   padding: 5px 10px;
@@ -103,4 +105,78 @@
 
 .ld-legal-link:hover {
   color: #e7ecf4;
+}
+
+/* Phone layout (mobile-first indexing): no horizontal overflow below 768 px.
+   Inline styles in the markup need !important to be overridden. */
+@media (max-width: 767px) {
+  .ld-page {
+    overflow-x: clip;
+  }
+
+  .ld-wrap {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .ld-head {
+    flex-wrap: wrap;
+    gap: 10px 8px !important;
+  }
+
+  .ld-head > .ld-spacer {
+    display: none;
+  }
+
+  .ld-head > a:first-child {
+    margin-right: auto;
+  }
+
+  .ld-nav-gh {
+    display: none;
+  }
+
+  .ld-nav-link {
+    padding: 7px 10px;
+  }
+
+  .ld-hero {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 28px !important;
+    padding-top: 28px !important;
+  }
+
+  .ld-hero > * {
+    min-width: 0;
+  }
+
+  .ld-badges {
+    flex-wrap: wrap;
+  }
+
+  .ld-badges > span {
+    white-space: normal !important;
+  }
+
+  .ld-h1 {
+    font-size: clamp(28px, 8.5vw, 38px) !important;
+    overflow-wrap: anywhere;
+  }
+
+  .ld-feat-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .ld-pr-row {
+    flex-wrap: wrap;
+  }
+
+  .ld-pr-title {
+    min-width: 0 !important;
+    flex: 1 1 calc(100% - 40px) !important;
+  }
+
+  .ld-foot-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
 }

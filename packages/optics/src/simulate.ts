@@ -1,6 +1,7 @@
 import {
   validateBeamlineInput,
   warning,
+  type AperturePlaneResult,
   type BeamlineComponent,
   type BeamlineInput,
   type BeamlineResult,
@@ -9,11 +10,14 @@ import {
   type WaistResult,
 } from "../../core/src/index.ts";
 import { calculatePulse } from "../../pulses/src/index.ts";
+import { walkAperturePlanes } from "./aperture-planes.ts";
 import { gaussianRadiusAtZ, qAtZ, radiusFromQ, transformQ, waistFromQ, type Complex } from "./gaussian.ts";
 import { determinant, freeSpaceMatrix, IDENTITY_MATRIX, thinLensMatrix, type AbcdMatrix } from "./matrix.ts";
 import { paraxialCard, stackOpticFromComponent, surfaceStackMatrix, thickSphericalLensStack } from "./surface-stack.ts";
 
-type AxisState = {
+// exported for the aperture-plane walker, which must start from exactly the
+// same per-axis q as the main loop (including the moment-beam y fallback)
+export type AxisState = {
   q: Complex;
   wavelengthUm: number;
   m2: number;
@@ -63,7 +67,7 @@ function componentApertureForMargin(component: BeamlineComponent): number | unde
   return undefined;
 }
 
-function initialAxisStates(input: BeamlineInput): { x: AxisState; y?: AxisState } {
+export function initialAxisStates(input: BeamlineInput): { x: AxisState; y?: AxisState } {
   const beam = input.beam;
   if (beam.kind === "gaussian") {
     return {
@@ -217,6 +221,28 @@ export function simulateBeamline(input: BeamlineInput): BeamlineResult {
     matrices,
     warnings,
   };
+
+  // Additive aperture-plane annotation (Pack 1): a second, surface-by-surface
+  // pass that reads every declared clear aperture with the LOCAL refractive
+  // index. It never feeds the envelope, the matrices, the waists or
+  // apertureMargin above, all of which stay bit-identical. Beamlines without a
+  // single declared aperture keep their previous result shape and carry no
+  // aperturePlanes key.
+  const aperturePlanes = walkAperturePlanes(input);
+  if (aperturePlanes.length > 0) {
+    result.aperturePlanes = aperturePlanes;
+    const bindingPlanes = new Map<string, AperturePlaneResult>();
+    for (const plane of aperturePlanes) {
+      const tightest = bindingPlanes.get(plane.componentId);
+      if (tightest === undefined || plane.marginModel < tightest.marginModel) bindingPlanes.set(plane.componentId, plane);
+    }
+    for (const componentResult of result.components) {
+      const plane = bindingPlanes.get(componentResult.componentId);
+      if (plane) {
+        componentResult.bindingPlane = { surfaceIndex: plane.surfaceIndex, plane: plane.plane, marginModel: plane.marginModel };
+      }
+    }
+  }
 
   if (input.pulse) {
     result.pulse = calculatePulse(input.pulse, { radiusXmm: radiusXmm.at(-1) ?? radiusXmm[0], radiusYmm: radiusYmm.at(-1) });

@@ -1,3 +1,5 @@
+import { dmath } from "../../core/src/index.ts";
+
 // Central, documented defaults for the image analyzer (S18a subset).
 // Every trigger the analyzer uses lives here so the docs, the UI and the
 // reference cases pin the same numbers (Plan v5 §7).
@@ -514,7 +516,7 @@ export const SUGGESTED_ROI_PAD_MASK_FLOOR = 2.0;
 // 2*ln(ratio) at exactly 1, so the denominator of the inversion is never below
 // 1 and the estimate is never an amplification of the measured half extent.
 // A component that dim falls back to the fixed base border.
-export const SUGGESTED_ROI_MIN_PEAK_RATIO = Math.sqrt(Math.E);
+export const SUGGESTED_ROI_MIN_PEAK_RATIO = dmath.sqrt(Math.E);
 
 // ---------------------------------------------------------------------------
 // S20 stage E: what the background reference is allowed to claim.
@@ -753,3 +755,128 @@ export const MEDIAN_PEAK_MIN_SIGMA = 2.5;
 // minimum contributes no candidate at all, and a ROI where NO pixel reaches it
 // leaves the median arm without a value, which falls to the model peak.
 export const MEDIAN_PEAK_MIN_WINDOW_SAMPLES = 3;
+
+// --- Pack-1-Plan v6 sections 2 and 3: caustic measurement path (additive) --
+//
+// Every constant below belongs to the PARALLEL caustic entry
+// (buildCausticFrameObservation) and is never read by the stage-A/stage-B
+// analyzer. None of the values above changes, so every existing pin, reference
+// case and digest keeps its meaning.
+
+// Realizations of the per-frame noise null (Pack-1-Plan v6 section 2.3). Same
+// count as ALPHA_MC_REALIZATIONS and for the same reason: 64 draws give an
+// ~11 percent relative standard error on a scatter estimate, and the next
+// doubling only buys 8 percent.
+export const CAUSTIC_MC_REALIZATIONS = 64;
+// Below this many VALID realizations the null is not formed at all: an
+// estimate of V_k / B_C from a handful of draws is noise, and a plane whose
+// null model is missing is capped at `review` rather than silently trusted.
+// Same floor as ALPHA_MC_MIN_VALID, a different quantity. It is also the floor
+// the runtime budget below may lower the realization count to, never past.
+export const CAUSTIC_MC_MIN_VALID = 32;
+// R-1: runtime budget of the frame null, counted in TOTAL EVALUATED PIXELS
+// (decimated window pixels x realizations), following the
+// ALPHA_MC_MAX_TOTAL_GRID_PIXELS pattern. The decimation factor is decided by
+// the beam sigma alone and is NEVER touched to buy runtime - lowering it would
+// corrupt the null. What gives way is the realization count, down to
+// CAUSTIC_MC_MIN_VALID; the per-realization seeds are independent, so the
+// first N realizations of a reduced run are bit-identical to the first N of a
+// full one. A window that cannot afford even the floor gets NO null at all
+// (reason "noise-model-budget") instead of running for minutes on a frame that
+// can never be released anyway - a full-frame ROI is never usable (section
+// 3.2), so the expensive answer would have been "review" either way.
+//
+// Measured need: a 2048^2 full-frame ROI whose smallest sigma sits at or below
+// the decimation target runs 64 x 4.2 Mpx = 268 M pixel visits, measured at
+// 109.5 s on the reference machine. 2^23 caps that at 8.4 M visits.
+export const CAUSTIC_MC_MAX_TOTAL_PIXELS = 8388608;
+// Fixed literal seeds of the caustic nulls. Never image-derived: identical
+// (corrected frame, sigma_B, ROI) give bit-identical thresholds on every
+// platform. The stride is the golden-ratio odd word, as in ALPHA_MC.
+export const CAUSTIC_MC_SEED = 0xcaf1c5ed;
+export const CAUSTIC_MC_SEED_STRIDE = 0x9e3779b1;
+// Seed offset of the ROI-union / ring null (Pack-1-Plan v6 section 3.1 and the
+// null-model table in section 11). It draws PURE noise frames while
+// CAUSTIC_MC_SEED draws corrected + noise, so the two families must not share
+// a stream.
+export const CAUSTIC_ROI_NULL_SEED_OFFSET = 0x1000;
+// Decimation target of the frame null, in sigma pixels, following the
+// ALPHA_MC_TARGET_DEC_SIGMA_PX pattern. Decimation only ever engages when the
+// SMALLEST sigma of the frame exceeds it, and the factor is the largest power
+// of two that keeps the decimated smallest sigma at or above the target - so
+// the pooled grid never resolves the beam more coarsely than 10 sigma pixels
+// and the Sheppard-style pooling term stays under b^2/12 / 100 = 0.08 percent
+// of the variance it corrects. Both the observed and the null delta of the
+// sweep convergence test carry it, so it cancels in their difference.
+export const CAUSTIC_MC_TARGET_DEC_SIGMA_PX = 10;
+
+// Mask threshold of the caustic ROI component union, in sigma_B (Pack-1-Plan
+// v6 section 3.1). Lower than SUGGESTED_ROI_K = 4 on purpose: the union path
+// gates each component against a family-wise NULL instead of keeping the
+// single largest one, so it can afford a more inclusive mask and still reject
+// noise components - and a faint side lobe has to enter the mask before the
+// significance test can speak about it.
+export const CAUSTIC_ROI_K = 3;
+// Components smaller than this are hot pixels or single-pixel noise spikes and
+// are dropped before the significance test.
+export const CAUSTIC_ROI_MIN_PIXELS = 4;
+// Family-wise quantile of max_c S_c over the pure-noise nulls. At 64 draws the
+// nearest-rank 0.99 quantile IS the maximum, which is the intended
+// family-wise reading.
+export const CAUSTIC_ROI_NULL_QUANTILE = 0.99;
+// Target coverage of the padded ROI, per axis, as a multiple of the union's
+// own sigma; and the floor below which a frame is not measurable at all.
+// 4 sigma leaves a gaussian-equivalent second-moment truncation bound of
+// -0.107 percent, 3 sigma one of -2.666 percent (Pack-1-Plan v6 section 2.3);
+// the band between them is `review`, below 3 sigma is `blocked`.
+export const CAUSTIC_ROI_COVERAGE_SIGMA = 4;
+export const CAUSTIC_ROI_MIN_COVERAGE_SIGMA = 3;
+// Padding iterations of the coverage loop. The box grows monotonically, so
+// three passes are enough for the union moments to settle; a fourth would only
+// be reached by a frame whose beam does not fit the sensor at all, and that
+// frame is reported as clamped instead.
+export const CAUSTIC_ROI_PADDING_ITERATIONS = 3;
+
+// Convergence quantile of the sweep (Pack-1-Plan v6 section 3.2): the observed
+// |s_j(f) - s_j(1)| must stay inside the 0.95 quantile of the same difference
+// over the frame-null realizations, with the SAME noise realization on both
+// windows.
+export const CAUSTIC_SWEEP_CONVERGENCE_QUANTILE = 0.95;
+// Expansion factors the convergence test is evaluated on. Both come from
+// ROI_SWEEP_SIZE_FACTORS; the shrinking factors are measured and exported but
+// carry no gate (a window that cuts the beam is expected to disagree).
+export const CAUSTIC_SWEEP_EXPANSION_FACTORS = [1.1, 1.2] as const;
+// Quantile of the outer-ring signal null. The ring between the ROI and the
+// 1.2x window is where an unmodelled halo hides: 0.5 percent of the power at
+// 10 sigma inflates D4sigma by +11.6 percent, 1 percent by +22.1 percent.
+export const CAUSTIC_RING_NULL_QUANTILE = 0.99;
+// I-06: outer edge of the SECOND ring, as a multiple of the ROI. Ring A
+// (ROI to 1.2 x ROI) reaches only 4.8 sigma around a 4 sigma ROI, so a halo at
+// 6 to 10 sigma - the distances the plan's own oracles name - sits outside
+// both sweep windows and outside ring A. Ring B closes that gap up to 10 sigma
+// of a 4 sigma ROI. It is a DETECTOR, not a coverage requirement: a frame too
+// small to hold it reports the clamp and loses the detector, not its status.
+export const CAUSTIC_SWEEP_FAR_RING_FACTOR = 2.5;
+// Release math cut (amendment v2): the far ring is still decided by its q99.
+// When it shows no excess but that threshold is at least this fraction of the
+// ROI signal, the frame says so (`far-ring-sensitivity-low`, review, not
+// blocking): a side lobe of that size may remain undetected after background
+// fitting. The 5 percent come from the plan's own side-lobe control (O-3.1c),
+// not from a claimed limit of nature.
+export const CAUSTIC_RING_SENSITIVITY_LOW_FRACTION = 0.05;
+
+// Width-scatter policy of the caustic path (Pack-1-Plan v6 section 2.4). This
+// is NOT WIDTH_SCATTER_WARNING_PERCENT: that one speaks about the stage-B
+// released width under the alpha-MC null, this one about the laboratory-axis w
+// of the ROI moment under the frame null. The numbers rest on the measured
+// repo scatter of well-resolved scenes at SNR 20, which must stay `usable`;
+// above 5 percent the noise model itself is no longer reliable.
+export const CAUSTIC_WIDTH_SCATTER_REVIEW_PERCENT = 3;
+export const CAUSTIC_WIDTH_SCATTER_BLOCKED_PERCENT = 5;
+
+// Relative tolerance of the caustic covariance predicate, applied as
+// CAUSTIC_PSD_TOL * trace(C): the smallest eigenvalue may sit this far below
+// zero as rounding noise, and a laboratory-axis variance at or below it is
+// `covariance-degenerate` - the analyzer accepts a line-degenerate covariance,
+// the caustic needs BOTH laboratory widths to exist.
+export const CAUSTIC_PSD_TOL = 1e-12;

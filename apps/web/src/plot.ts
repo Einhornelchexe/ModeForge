@@ -2,7 +2,7 @@
 // source. Pure display code — every number comes from headless core results.
 
 import type { BeamlineComponent, BeamlineResult } from "../../../packages/api/src/index.ts";
-import { esc, fmtMm, sig } from "./format.ts";
+import { esc, fmtAxisTick, fmtMm, sig, withUnit } from "./format.ts";
 
 export const PALETTE: [string, string] = ["#5CE1A0", "#F2B33D"];
 export const GRID_DIVISIONS = 6;
@@ -151,16 +151,18 @@ export function plotVals(
   const gridN = Math.round(gridDivisions);
   const zStep = niceStep(zEnd, gridN);
   const zTicks: PlotVals["zTicks"] = [];
-  for (let zv = 0; zv <= zEnd * 1.0001; zv += zStep) zTicks.push({ x: x(zv).toFixed(1), label: sig(zv, 4) });
+  for (let zv = 0; zv <= zEnd * 1.0001; zv += zStep) zTicks.push({ x: x(zv).toFixed(1), label: fmtAxisTick(zv, zStep) });
   const rStep = niceStep(rMax * 2, 4);
   const rTicks: PlotVals["rTicks"] = [];
   for (let rv = 0; rv <= rMax * 1.0001; rv += rStep) {
     if (rv === 0) {
-      rTicks.push({ y: yC.toFixed(1), ly: (yC + 3.5).toFixed(1), label: "0" });
+      rTicks.push({ y: yC.toFixed(1), ly: (yC + 3.5).toFixed(1), label: fmtAxisTick(0, rStep) });
       continue;
     }
-    rTicks.push({ y: y(rv).toFixed(1), ly: (y(rv) + 3.5).toFixed(1), label: sig(rv, 3) });
-    rTicks.push({ y: y(-rv).toFixed(1), ly: (y(-rv) + 3.5).toFixed(1), label: sig(rv, 3) });
+    rTicks.push({ y: y(rv).toFixed(1), ly: (y(rv) + 3.5).toFixed(1), label: fmtAxisTick(rv, rStep) });
+    // The mirrored tick used to repeat the positive label, so the axis read
+    // "0.5 / 0 / 0.5" for a range that runs from -0.5 to +0.5.
+    rTicks.push({ y: y(-rv).toFixed(1), ly: (y(-rv) + 3.5).toFixed(1), label: fmtAxisTick(-rv, rStep) });
   }
   const compMarks: PlotVals["compMarks"] = [];
   const apMarks: PlotVals["apMarks"] = [];
@@ -299,7 +301,7 @@ export function plotVals(
       ty: (P.B - 8 - i * 13).toFixed(1),
       anchor: x(w.zMm) > P.R - 130 ? "end" : "start",
       color,
-      label: `w0${w.axis} ${fmtMm(w.radiusMm)} @ ${sig(w.zMm, 4)}mm`,
+      label: `w0${w.axis} ${fmtMm(w.radiusMm)} @ ${withUnit(sig(w.zMm, 4), "mm")}`,
     });
   });
   return {
@@ -388,8 +390,8 @@ export function envelopeSvg(
   <svg ${opts.interactive ? 'id="env-plot" style="cursor: crosshair;"' : ""} viewBox="0 0 940 380" class="plot-svg">
     <path d="M54 27 V18 H63 M915 18 H924 V27 M54 337 V346 H63 M915 346 H924 V337" stroke="#2A3442" stroke-width="1.2" fill="none"></path>
     ${ticksSvg(plot)}
-    <text x="922" y="374" fill="#5C6675" font-size="10.5" font-family="IBM Plex Mono" text-anchor="end">z — mm</text>
-    <text x="14" y="30" fill="#5C6675" font-size="10.5" font-family="IBM Plex Mono">mm</text>
+    <text x="922" y="374" fill="#5C6675" font-size="10.5" font-family="IBM Plex Mono" text-anchor="end">z [mm]</text>
+    <text x="14" y="30" fill="#5C6675" font-size="10.5" font-family="IBM Plex Mono">r [mm]</text>
     ${fillOn && plot.envAreaY ? `<path d="${plot.envAreaY}" fill="${envFillY}"></path>` : ""}
     ${fillOn && plot.envAreaX ? `<path d="${plot.envAreaX}" fill="${envFillX}"></path>` : ""}
     ${plot.envLineY ? `<path d="${plot.envLineY}" stroke="${palette[1]}" stroke-width="5" fill="none" opacity="0.09"></path>` : ""}

@@ -1,0 +1,223 @@
+{
+  "version": "1.0.0",
+  "schema": "modeforge/deterministic-math-closure/v1",
+  "description": "Stage 5d static determinism gate closure manifest (Plan v2 §3, §7)",
+  "entryPoints": [
+    {
+      "file": "packages/caustic/src/recovery-project.ts",
+      "symbols": ["validateSourceRecovery", "checkRecoveredBeamBinding"],
+      "owner": "P",
+      "boundary": "A"
+    },
+    {
+      "file": "packages/caustic/src/recovered-source.ts",
+      "symbols": ["createRecoveredMomentBeam"],
+      "owner": "P",
+      "boundary": "A"
+    },
+    {
+      "file": "packages/caustic/src/recovery-ensemble.ts",
+      "symbols": ["recoverSourceEnsemble"],
+      "owner": "P",
+      "boundary": "A"
+    },
+    {
+      "file": "packages/caustic/src/recovery-contract-preparation.ts",
+      "symbols": ["prepareRecoveryContract"],
+      "owner": "P",
+      "boundary": "A"
+    },
+    {
+      "file": "packages/caustic/src/deembed.ts",
+      "symbols": ["deembedCampaignFit"],
+      "owner": "P",
+      "boundary": "A"
+    },
+    {
+      "file": "packages/caustic/src/recovery-coupling.ts",
+      "symbols": ["assessRecoveryAxisModel", "bindRecoveryEvidenceToFit"],
+      "owner": "E",
+      "boundary": "A"
+    },
+    {
+      "file": "packages/caustic/src/recovery-evidence.ts",
+      "symbols": ["buildRecoveryModelEvidence"],
+      "owner": "E",
+      "boundary": "A"
+    },
+    {
+      "file": "packages/caustic/src/fit.ts",
+      "symbols": ["fitCausticCampaign", "fitAggregatedCampaign"],
+      "owner": "P",
+      "boundary": "A"
+    },
+    {
+      "file": "packages/caustic/src/group.ts",
+      "symbols": ["aggregateCausticPlaneGroup"],
+      "owner": "P",
+      "boundary": "A"
+    },
+    {
+      "file": "packages/caustic/src/ensemble.ts",
+      "symbols": ["generateMeasuredSourceEnsemble"],
+      "owner": "P",
+      "boundary": "A"
+    },
+    {
+      "file": "packages/optics/src/simulate.ts",
+      "symbols": ["initialAxisStates"],
+      "owner": "P",
+      "boundary": "A"
+    },
+    {
+      "file": "packages/optics/src/gaussian.ts",
+      "symbols": ["radiusFromQ", "waistFromQ", "gaussianRadiusAtZ"],
+      "owner": "P",
+      "boundary": "A"
+    },
+    {
+      "file": "packages/image/src/caustic.ts",
+      "symbols": ["buildCausticFrameObservation"],
+      "owner": "B1",
+      "boundary": "B"
+    },
+    {
+      "file": "packages/image/src/moments.ts",
+      "symbols": ["computeRectMoments", "peakCentroidDistancePx"],
+      "owner": "B2",
+      "boundary": "B"
+    },
+    {
+      "file": "packages/image/src/reporting.ts",
+      "symbols": ["sigmaFromSuperGaussWidth", "computeResidualOutput"],
+      "owner": "B4",
+      "boundary": "B"
+    },
+    {
+      "file": "scripts/regenerate-measured-examples.mjs",
+      "symbols": ["*"],
+      "owner": "I",
+      "boundary": "generator"
+    }
+  ],
+  "owners": {
+    "packages/caustic/src/lof.ts": { "owner": "P", "boundary": "A" },
+    "packages/caustic/src/calibration.ts": { "owner": "P", "boundary": "A" },
+    "packages/caustic/src/group.ts": { "owner": "P", "boundary": "A" },
+    "packages/caustic/src/fit.ts": { "owner": "P", "boundary": "A" },
+    "packages/caustic/src/scaling.ts": { "owner": "P", "boundary": "A" },
+    "packages/caustic/src/ensemble.ts": { "owner": "P", "boundary": "A" },
+    "packages/caustic/src/deembed.ts": { "owner": "P", "boundary": "A" },
+    "packages/caustic/src/recovery-ensemble.ts": { "owner": "P", "boundary": "A" },
+    "packages/caustic/src/recovery-contract-preparation.ts": { "owner": "P", "boundary": "A" },
+    "packages/caustic/src/recovery-conditioning.ts": { "owner": "P", "boundary": "A" },
+    "packages/caustic/src/recovery-aperture.ts": { "owner": "P", "boundary": "A" },
+    "packages/optics/src/gaussian.ts": { "owner": "P", "boundary": "A" },
+    "packages/optics/src/aperture-planes.ts": { "owner": "P", "boundary": "A" },
+    "packages/caustic/src/train.ts": { "owner": "P", "boundary": "A" },
+    "packages/caustic/src/observation.ts": { "owner": "P", "boundary": "A" },
+    "packages/caustic/src/source.ts": { "owner": "P", "boundary": "A" },
+    "packages/optics/src/matrix.ts": { "owner": "P", "boundary": "A" },
+    "packages/optics/src/surface-stack.ts": { "owner": "P", "boundary": "A" },
+    "packages/optics/src/simulate.ts": { "owner": "P", "boundary": "A" },
+    "packages/caustic/src/contracts.ts": { "owner": "P", "boundary": "A" },
+    "packages/caustic/src/recovery-contracts.ts": { "owner": "P", "boundary": "A" },
+    "packages/caustic/src/project.ts": { "owner": "P", "boundary": "A" },
+    "packages/caustic/src/fingerprint.ts": { "owner": "P", "boundary": "A" },
+    "packages/caustic/src/recovery-project.ts": { "owner": "P", "boundary": "A" },
+    "packages/caustic/src/recovered-source.ts": { "owner": "P", "boundary": "A" },
+    "packages/caustic/src/recovery-warnings.ts": { "owner": "P", "boundary": "A" },
+    "packages/caustic/src/recovery-coupling.ts": { "owner": "E", "boundary": "A" },
+    "packages/caustic/src/recovery-evidence.ts": { "owner": "E", "boundary": "A" },
+    "packages/core/src/prng.ts": { "owner": "M", "boundary": "A+B" },
+    "packages/core/src/units.ts": { "owner": "M", "boundary": "A+B" },
+    "packages/core/src/canonical-json.ts": { "owner": "M", "boundary": "A+B" },
+    "packages/core/src/sha256.ts": { "owner": "M", "boundary": "A+B" },
+    "packages/core/src/validation.ts": { "owner": "M", "boundary": "A+B" },
+    "packages/core/src/contracts.ts": { "owner": "M", "boundary": "A+B" },
+    "packages/core/src/warnings.ts": { "owner": "M", "boundary": "A+B" },
+    "packages/core/src/project.ts": { "owner": "M", "boundary": "A+B" },
+    "packages/core/src/index.ts": { "owner": "M", "boundary": "A+B" },
+    "packages/image/src/caustic.ts": { "owner": "B1", "boundary": "B" },
+    "packages/image/src/frame-null.ts": { "owner": "B1", "boundary": "B" },
+    "packages/image/src/caustic-roi.ts": { "owner": "B1", "boundary": "B" },
+    "packages/image/src/lab-mapping.ts": { "owner": "B1", "boundary": "B" },
+    "packages/image/src/radiometry.ts": { "owner": "B1", "boundary": "B" },
+    "packages/image/src/caustic-sweep.ts": { "owner": "B1", "boundary": "B" },
+    "packages/image/src/stability.ts": { "owner": "B1", "boundary": "B" },
+    "packages/image/src/contracts.ts": { "owner": "B1", "boundary": "B" },
+    "packages/image/src/decode.ts": { "owner": "B1", "boundary": "B" },
+    "packages/image/src/index.ts": { "owner": "B1", "boundary": "B" },
+    "packages/image/src/background.ts": { "owner": "B2", "boundary": "B" },
+    "packages/image/src/diagnostics.ts": { "owner": "B2", "boundary": "B" },
+    "packages/image/src/moments.ts": { "owner": "B2", "boundary": "B" },
+    "packages/image/src/thresholds.ts": { "owner": "B2", "boundary": "B" },
+    "packages/image/src/analyze.ts": { "owner": "B3", "boundary": "B" },
+    "packages/image/src/aperture.ts": { "owner": "B3", "boundary": "B" },
+    "packages/image/src/fit.ts": { "owner": "B3", "boundary": "B" },
+    "packages/image/src/reporting.ts": { "owner": "B4", "boundary": "B" },
+    "packages/image/src/profiles.ts": { "owner": "B4", "boundary": "B" },
+    "packages/image/src/metrics.ts": { "owner": "B4", "boundary": "B" },
+    "packages/image/src/roi.ts": { "owner": "B4", "boundary": "B" },
+    "packages/image/src/warnings.ts": { "owner": "B4", "boundary": "B" },
+    "scripts/regenerate-measured-examples.mjs": { "owner": "I", "boundary": "generator" },
+    "packages/caustic/src/bundle-interpretation.ts": { "owner": "I", "boundary": "public" },
+    "packages/caustic/src/bundle.ts": { "owner": "I", "boundary": "public" },
+    "packages/caustic/src/manifest.ts": { "owner": "I", "boundary": "public" },
+    "packages/caustic/src/recovery-bundle.ts": { "owner": "I", "boundary": "public" },
+    "packages/caustic/src/envelope.ts": { "owner": "I", "boundary": "public" },
+    "packages/caustic/src/index.ts": { "owner": "I", "boundary": "public" },
+    "packages/api/src/index.ts": { "owner": "I", "boundary": "public" }
+  },
+  "allowedPackages": [
+    "packages/caustic",
+    "packages/core",
+    "packages/image",
+    "packages/optics",
+    "packages/api",
+    "scripts"
+  ],
+  "allowedBuiltinModules": [
+    "node:fs",
+    "node:fs/promises",
+    "node:path",
+    "node:crypto",
+    "node:url",
+    "node:test",
+    "node:assert",
+    "node:assert/strict"
+  ],
+  "allowedMathHelpers": [
+    "abs",
+    "min",
+    "max",
+    "floor",
+    "ceil",
+    "round",
+    "trunc",
+    "sign",
+    "imul",
+    "clz32",
+    "fround"
+  ],
+  "constants": {
+    "PI": "400921fb54442d18",
+    "E": "4005bf0a8b145769",
+    "LN2": "3fe62e42fefa39ef",
+    "LN10": "40026bb1bbb55516",
+    "LOG2E": "3ff71547652b82fe",
+    "LOG10E": "3fdbcb7b1526e50e",
+    "SQRT2": "3ff6a09e667f3bcd",
+    "SQRT1_2": "3fe6a09e667f3bcd"
+  },
+  "exceptions": [
+    {
+      "symbol": "packages/core/src/deterministic-math/sqrt.ts#sqrt",
+      "file": "packages/core/src/deterministic-math/sqrt.ts",
+      "functionName": "sqrt",
+      "reason": "Certified square root seed: Math.sqrt is applied strictly to normalised m in [1, 4) and certified against binary64 rounding cell before result is returned (ECMAScript 2025 compliant seed).",
+      "verifiedCallPath": "packages/core/src/deterministic-math/sqrt.ts:sqrt -> certifiedSqrtWithSeed(x, Math.sqrt)",
+      "astFingerprint": "df6385a8a37d686d0af60dae5b27c71936a534d78ee6778cebfacddf802f63b2"
+    }
+  ]
+}

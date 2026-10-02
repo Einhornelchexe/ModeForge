@@ -1,3 +1,4 @@
+import { dmath } from "../../core/src/index.ts";
 import type { BackgroundRect } from "./background.ts";
 
 // Beam-image moments on background-corrected data (S18c-A, Plan v5 sections
@@ -62,6 +63,10 @@ const BACKGROUND_DOMINANCE_FRACTION = 0.01;
 // orders of magnitude above the ~1e-16 cancellation noise of mean - disc,
 // orders below genuine indefiniteness from signed weights (O(lambdaMajor)).
 const EIG_NEGATIVE_TOLERANCE = 1e-9;
+
+// Shared scratch for the ellipse aperture sine and cosine: safe because
+// non-recursive and JavaScript is single-threaded per realm.
+const ELLIPSE_TRIG_SCRATCH = new Float64Array(2);
 
 function validateCorrectedImage(corrected: CorrectedImage): void {
   if (
@@ -185,7 +190,7 @@ function computeMomentsCore(corrected: CorrectedImage, enumerate: PixelEnumerato
   // Eigenvalue decomposition of the 2x2 covariance matrix.
   const meanEigen = (covXxPx2 + covYyPx2) / 2;
   const halfDifference = (covXxPx2 - covYyPx2) / 2;
-  const discriminant = Math.sqrt(halfDifference * halfDifference + covXyPx2 * covXyPx2);
+  const discriminant = dmath.sqrt(halfDifference * halfDifference + covXyPx2 * covXyPx2);
   const lambdaMajorPx2 = meanEigen + discriminant;
   let lambdaMinorPx2 = meanEigen - discriminant;
   // lambdaMinor = mean - disc cancels catastrophically for exactly rank-1
@@ -207,9 +212,9 @@ function computeMomentsCore(corrected: CorrectedImage, enumerate: PixelEnumerato
 
   // Canonicalization: major axis first, angle in [0, pi), d4 sigma = 4*sigma.
   // An exactly degenerate covariance (lambdaMinor == 0, a line) stays valid.
-  const sigmaMajorPx = Math.sqrt(lambdaMajorPx2);
-  const sigmaMinorPx = Math.sqrt(lambdaMinorPx2);
-  let thetaRad = 0.5 * Math.atan2(2 * covXyPx2, covXxPx2 - covYyPx2);
+  const sigmaMajorPx = dmath.sqrt(lambdaMajorPx2);
+  const sigmaMinorPx = dmath.sqrt(lambdaMinorPx2);
+  let thetaRad = 0.5 * dmath.atan2(2 * covXyPx2, covXxPx2 - covYyPx2);
   if (thetaRad < 0) thetaRad += Math.PI;
   // A tiny negative covXy rounding residue makes thetaRad = -eps, and the
   // +pi correction then rounds to exactly pi — outside [0, pi). Pi is 0
@@ -278,8 +283,9 @@ export function computeEllipseMoments(
 
   const { width, height } = corrected;
   const { centerXPx: cx, centerYPx: cy, semiMajorPx: a, semiMinorPx: b, thetaRad } = ellipse;
-  const cosTheta = Math.cos(thetaRad);
-  const sinTheta = Math.sin(thetaRad);
+  dmath.sincos(thetaRad, ELLIPSE_TRIG_SCRATCH);
+  const cosTheta = ELLIPSE_TRIG_SCRATCH[1]!;
+  const sinTheta = ELLIPSE_TRIG_SCRATCH[0]!;
   const c2 = cosTheta * cosTheta;
   const s2 = sinTheta * sinTheta;
   const cs = cosTheta * sinTheta;
@@ -300,7 +306,7 @@ export function computeEllipseMoments(
   const A = c2 * invA2 + s2 * invB2;
   const Bcoef = cs * (invA2 - invB2);
   const invA2B2 = invA2 * invB2;
-  const extentY = Math.sqrt(b * b * c2 + a * a * s2);
+  const extentY = dmath.sqrt(b * b * c2 + a * a * s2);
   const yMin = Math.max(0, Math.ceil(cy - extentY) - 1);
   const yMax = Math.min(height - 1, Math.floor(cy + extentY) + 1);
   const aSquared = a * a;
@@ -312,7 +318,7 @@ export function computeEllipseMoments(
       let disc4 = A - dy * dy * invA2B2;
       if (disc4 < -1e-12 * A) continue;
       if (disc4 < 0) disc4 = 0;
-      const root = Math.sqrt(disc4);
+      const root = dmath.sqrt(disc4);
       let xStart = Math.ceil(cx + (-Bcoef * dy - root) / A) - 1;
       let xEnd = Math.floor(cx + (-Bcoef * dy + root) / A) + 1;
       if (xStart < 0) xStart = 0;
@@ -404,5 +410,5 @@ export function peakCentroidDistancePx(
 ): number {
   const dx = peak.xPx - centroid.xPx;
   const dy = peak.yPx - centroid.yPx;
-  return Math.sqrt(dx * dx + dy * dy);
+  return dmath.sqrt(dx * dx + dy * dy);
 }

@@ -9,6 +9,11 @@ import type { BackgroundNoiseEstimate } from "./background.ts";
 import type { ImageMoments } from "./moments.ts";
 import type { ImageCalibration } from "./contracts.ts";
 import { RESIDUAL_DISPLAY_MAX_SIZE } from "./thresholds.ts";
+import { dmath } from "../../core/src/index.ts";
+
+// Shared scratch for sine/cosine pairs of reporting.ts: safe because
+// non-recursive and single-threaded per realm.
+const REPORTING_TRIG_SCRATCH = new Float64Array(2);
 
 // Output and comparison layer of the fit stage (S18d-C, Plan v5 section 6).
 // Responsibilities:
@@ -107,7 +112,7 @@ function eigen22(cxx: number, cyy: number, cxy: number): {
 } {
   const mean = (cxx + cyy) / 2;
   const halfDifference = (cxx - cyy) / 2;
-  const discriminant = Math.sqrt(halfDifference * halfDifference + cxy * cxy);
+  const discriminant = dmath.sqrt(halfDifference * halfDifference + cxy * cxy);
   const lambdaMajor = mean + discriminant;
   let lambdaMinor = mean - discriminant;
   // lambdaMinor = mean - disc cancels catastrophically for exactly rank-1
@@ -118,7 +123,7 @@ function eigen22(cxx: number, cyy: number, cxy: number): {
   if (lambdaMinor < 0 && -lambdaMinor <= EIG_NEGATIVE_TOLERANCE * Math.max(lambdaMajor, 0)) {
     lambdaMinor = 0;
   }
-  const thetaRad = 0.5 * Math.atan2(2 * cxy, cxx - cyy);
+  const thetaRad = 0.5 * dmath.atan2(2 * cxy, cxx - cyy);
   return { lambdaMajor, lambdaMinor, thetaRad };
 }
 
@@ -143,8 +148,9 @@ export function mapGauss2dToPhysical(
 ): PhysicalBeamGeometry {
   validateCalibration(calibration);
   const { pixelPitchUmX: pitchX, pixelPitchUmY: pitchY } = calibration;
-  const cos = Math.cos(params.thetaRad);
-  const sin = Math.sin(params.thetaRad);
+  dmath.sincos(params.thetaRad, REPORTING_TRIG_SCRATCH);
+  const cos = REPORTING_TRIG_SCRATCH[1]!;
+  const sin = REPORTING_TRIG_SCRATCH[0]!;
   const major2 = params.sigmaMajorPx * params.sigmaMajorPx;
   const minor2 = params.sigmaMinorPx * params.sigmaMinorPx;
   const cxxPx = cos * cos * major2 + sin * sin * minor2;
@@ -154,8 +160,8 @@ export function mapGauss2dToPhysical(
   const cyyUm = cyyPx * pitchY * pitchY;
   const cxyUm = cxyPx * pitchX * pitchY;
   const { lambdaMajor, lambdaMinor, thetaRad } = eigen22(cxxUm, cyyUm, cxyUm);
-  const sigmaMajorUm = Math.sqrt(lambdaMajor);
-  const sigmaMinorUm = Math.sqrt(lambdaMinor);
+  const sigmaMajorUm = dmath.sqrt(lambdaMajor);
+  const sigmaMinorUm = dmath.sqrt(lambdaMinor);
   return {
     centerXUm: params.centerXPx * pitchX,
     centerYUm: params.centerYPx * pitchY,
@@ -181,8 +187,8 @@ export function mapMomentsToPhysical(
   const cyyUm = (moments.covYyPx2 as number) * pitchY * pitchY;
   const cxyUm = (moments.covXyPx2 as number) * pitchX * pitchY;
   const { lambdaMajor, lambdaMinor, thetaRad } = eigen22(cxxUm, cyyUm, cxyUm);
-  const sigmaMajorUm = Math.sqrt(lambdaMajor);
-  const sigmaMinorUm = Math.sqrt(lambdaMinor);
+  const sigmaMajorUm = dmath.sqrt(lambdaMajor);
+  const sigmaMinorUm = dmath.sqrt(lambdaMinor);
   return {
     centerXUm: (moments.centroidXPx as number) * pitchX,
     centerYUm: (moments.centroidYPx as number) * pitchY,
@@ -202,8 +208,9 @@ export function mapMomentsToPhysical(
 //   I = B [+ bx*(x-cx) + by*(y-cy)] + A*exp(-(u^2/(2*s1^2) + v^2/(2*s2^2)))
 // with u/v rotated by theta about (cx, cy).
 function gauss2dValueAt(params: Gauss2dFitParams, x: number, y: number): number {
-  const cos = Math.cos(params.thetaRad);
-  const sin = Math.sin(params.thetaRad);
+  dmath.sincos(params.thetaRad, REPORTING_TRIG_SCRATCH);
+  const cos = REPORTING_TRIG_SCRATCH[1]!;
+  const sin = REPORTING_TRIG_SCRATCH[0]!;
   const s1 = params.sigmaMajorPx;
   const s2 = params.sigmaMinorPx;
   const dx = x - params.centerXPx;
@@ -214,14 +221,15 @@ function gauss2dValueAt(params: Gauss2dFitParams, x: number, y: number): number 
   const vTerm = s2 > 0 ? (v * v) / (2 * s2 * s2) : v === 0 ? 0 : Number.POSITIVE_INFINITY;
   const slopeX = params.backgroundSlopeXCountsPerPx ?? 0;
   const slopeY = params.backgroundSlopeYCountsPerPx ?? 0;
-  return params.backgroundCounts + slopeX * dx + slopeY * dy + params.amplitudeCounts * Math.exp(-(uTerm + vTerm));
+  return params.backgroundCounts + slopeX * dx + slopeY * dy + params.amplitudeCounts * dmath.exp(-(uTerm + vTerm));
 }
 
 // Exact Super-Gaussian of Plan v5 section 6:
 //   I = B + A*exp(-2*((u/w1)^2 + (v/w2)^2)^n).
 export function superGauss2dValueAt(params: SuperGauss2dFitParams, x: number, y: number): number {
-  const cos = Math.cos(params.thetaRad);
-  const sin = Math.sin(params.thetaRad);
+  dmath.sincos(params.thetaRad, REPORTING_TRIG_SCRATCH);
+  const cos = REPORTING_TRIG_SCRATCH[1]!;
+  const sin = REPORTING_TRIG_SCRATCH[0]!;
   const dx = x - params.centerXPx;
   const dy = y - params.centerYPx;
   const u = dx * cos + dy * sin;
@@ -236,7 +244,7 @@ export function superGauss2dValueAt(params: SuperGauss2dFitParams, x: number, y:
   } else {
     energy = (u * u) / (w1 * w1) + (v * v) / (w2 * w2);
   }
-  return params.backgroundCounts + params.amplitudeCounts * Math.exp(-2 * Math.pow(energy, params.superGaussN));
+  return params.backgroundCounts + params.amplitudeCounts * dmath.exp(-2 * dmath.pow(energy, params.superGaussN));
 }
 
 export type ResidualStats = {
@@ -421,20 +429,20 @@ function residualStats(accumulator: ResidualAccumulator): ResidualStats | null {
   const shiftedFourthMoment = accumulator.sumShiftedFourth / count;
   const variance = Math.max(0, shiftedSecondMoment - shiftedMean * shiftedMean);
   const thirdCentralMoment =
-    shiftedThirdMoment - 3 * shiftedMean * shiftedSecondMoment + 2 * shiftedMean ** 3;
+    shiftedThirdMoment - 3 * shiftedMean * shiftedSecondMoment + 2 * dmath.pow(shiftedMean, 3);
   const fourthCentralMoment = Math.max(
     0,
     shiftedFourthMoment -
       4 * shiftedMean * shiftedThirdMoment +
       6 * shiftedMean * shiftedMean * shiftedSecondMoment -
-      3 * shiftedMean ** 4,
+      3 * dmath.pow(shiftedMean, 4),
   );
-  const sigmaCounts = Math.sqrt(variance);
-  const skewness = sigmaCounts > 0 ? thirdCentralMoment / Math.pow(sigmaCounts, 3) : null;
+  const sigmaCounts = dmath.sqrt(variance);
+  const skewness = sigmaCounts > 0 ? thirdCentralMoment / dmath.pow(sigmaCounts, 3) : null;
   const excessKurtosis = sigmaCounts > 0 ? Math.max(-2, fourthCentralMoment / (variance * variance) - 3) : null;
   return {
     meanCounts,
-    rmsCounts: Math.sqrt(secondMoment),
+    rmsCounts: dmath.sqrt(secondMoment),
     sigmaCounts,
     skewness,
     excessKurtosis,
@@ -453,7 +461,7 @@ function residualHistogram(accumulator: ResidualAccumulator): ResidualHistogram 
 }
 
 function residualRms(accumulator: ResidualAccumulator): number {
-  return accumulator.finiteCount > 0 ? Math.sqrt(accumulator.sumSquared / accumulator.finiteCount) : 0;
+  return accumulator.finiteCount > 0 ? dmath.sqrt(accumulator.sumSquared / accumulator.finiteCount) : 0;
 }
 
 function accumulateFallbackHistograms(
@@ -613,14 +621,16 @@ function accumulateDualResidualDiagnostics(
   superGaussHistogram: HistogramAccumulator,
 ): DualResidualTotals {
   const { values, width } = corrected;
-  const gaussCos = Math.cos(gaussParams.thetaRad);
-  const gaussSin = Math.sin(gaussParams.thetaRad);
+  dmath.sincos(gaussParams.thetaRad, REPORTING_TRIG_SCRATCH);
+  const gaussCos = REPORTING_TRIG_SCRATCH[1]!;
+  const gaussSin = REPORTING_TRIG_SCRATCH[0]!;
   const gaussSlopeX = gaussParams.backgroundSlopeXCountsPerPx ?? 0;
   const gaussSlopeY = gaussParams.backgroundSlopeYCountsPerPx ?? 0;
   const gaussSigmaMajor = gaussParams.sigmaMajorPx;
   const gaussSigmaMinor = gaussParams.sigmaMinorPx;
-  const superGaussCos = Math.cos(superGaussParams.thetaRad);
-  const superGaussSin = Math.sin(superGaussParams.thetaRad);
+  dmath.sincos(superGaussParams.thetaRad, REPORTING_TRIG_SCRATCH);
+  const superGaussCos = REPORTING_TRIG_SCRATCH[1]!;
+  const superGaussSin = REPORTING_TRIG_SCRATCH[0]!;
   const superGaussW1 = superGaussParams.w1Px;
   const superGaussW2 = superGaussParams.w2Px;
   const gaussHistogramLower = gaussHistogram.binEdgesCounts[0];
@@ -687,7 +697,7 @@ function accumulateDualResidualDiagnostics(
         (gaussParams.backgroundCounts +
           gaussSlopeX * gaussDx +
           gaussSlopeY * gaussDy +
-          gaussParams.amplitudeCounts * Math.exp(-(gaussUTerm + gaussVTerm)));
+          gaussParams.amplitudeCounts * dmath.exp(-(gaussUTerm + gaussVTerm)));
       if (residualsGuaranteedFinite || Number.isFinite(gaussResidual)) {
         const squared = gaussResidual * gaussResidual;
         gaussSumCounts += gaussResidual;
@@ -745,7 +755,7 @@ function accumulateDualResidualDiagnostics(
       const superGaussResidual =
         value -
         (superGaussParams.backgroundCounts +
-          superGaussParams.amplitudeCounts * Math.exp(-2 * Math.pow(superGaussEnergy, superGaussParams.superGaussN)));
+          superGaussParams.amplitudeCounts * dmath.exp(-2 * dmath.pow(superGaussEnergy, superGaussParams.superGaussN)));
       if (residualsGuaranteedFinite || Number.isFinite(superGaussResidual)) {
         const squared = superGaussResidual * superGaussResidual;
         superGaussSumCounts += superGaussResidual;
@@ -851,14 +861,24 @@ export function compareModelResiduals(
         );
 
   const { values, width } = corrected;
-  const gaussCos = gaussParams === null ? 0 : Math.cos(gaussParams.thetaRad);
-  const gaussSin = gaussParams === null ? 0 : Math.sin(gaussParams.thetaRad);
+  let gaussCos = 0;
+  let gaussSin = 0;
+  if (gaussParams !== null) {
+    dmath.sincos(gaussParams.thetaRad, REPORTING_TRIG_SCRATCH);
+    gaussCos = REPORTING_TRIG_SCRATCH[1]!;
+    gaussSin = REPORTING_TRIG_SCRATCH[0]!;
+  }
   const gaussSlopeX = gaussParams?.backgroundSlopeXCountsPerPx ?? 0;
   const gaussSlopeY = gaussParams?.backgroundSlopeYCountsPerPx ?? 0;
   const gaussSigmaMajor = gaussParams?.sigmaMajorPx ?? 0;
   const gaussSigmaMinor = gaussParams?.sigmaMinorPx ?? 0;
-  const superGaussCos = superGaussParams === null ? 0 : Math.cos(superGaussParams.thetaRad);
-  const superGaussSin = superGaussParams === null ? 0 : Math.sin(superGaussParams.thetaRad);
+  let superGaussCos = 0;
+  let superGaussSin = 0;
+  if (superGaussParams !== null) {
+    dmath.sincos(superGaussParams.thetaRad, REPORTING_TRIG_SCRATCH);
+    superGaussCos = REPORTING_TRIG_SCRATCH[1]!;
+    superGaussSin = REPORTING_TRIG_SCRATCH[0]!;
+  }
   const superGaussW1 = superGaussParams?.w1Px ?? 0;
   const superGaussW2 = superGaussParams?.w2Px ?? 0;
   const gaussDisplay = gaussAccumulator?.display ?? null;
@@ -962,7 +982,7 @@ export function compareModelResiduals(
           (gaussParams.backgroundCounts +
             gaussSlopeX * dx +
             gaussSlopeY * dy +
-            gaussParams.amplitudeCounts * Math.exp(-(uTerm + vTerm)));
+            gaussParams.amplitudeCounts * dmath.exp(-(uTerm + vTerm)));
         if (Number.isFinite(residual)) {
           const squared = residual * residual;
           gaussSumCounts += residual;
@@ -1026,7 +1046,7 @@ export function compareModelResiduals(
         const residual =
           value -
           (superGaussParams.backgroundCounts +
-            superGaussParams.amplitudeCounts * Math.exp(-2 * Math.pow(energy, superGaussParams.superGaussN)));
+            superGaussParams.amplitudeCounts * dmath.exp(-2 * dmath.pow(energy, superGaussParams.superGaussN)));
         if (Number.isFinite(residual)) {
           const squared = residual * residual;
           superGaussSumCounts += residual;
@@ -1185,7 +1205,7 @@ const LANCZOS_COEFFICIENTS: readonly number[] = [
 
 function lanczosGamma(z: number): number {
   if (z < 0.5) {
-    return Math.PI / (Math.sin(Math.PI * z) * lanczosGamma(1 - z));
+    return Math.PI / (dmath.sin(Math.PI * z) * lanczosGamma(1 - z));
   }
   const shifted = z - 1;
   let x = LANCZOS_COEFFICIENTS[0];
@@ -1193,7 +1213,7 @@ function lanczosGamma(z: number): number {
   for (let i = 1; i < LANCZOS_COEFFICIENTS.length; i += 1) {
     x += LANCZOS_COEFFICIENTS[i] / (shifted + i);
   }
-  return Math.sqrt(2 * Math.PI) * Math.pow(t, shifted + 0.5) * Math.exp(-t) * x;
+  return dmath.sqrt(2 * Math.PI) * dmath.pow(t, shifted + 0.5) * dmath.exp(-t) * x;
 }
 
 // PART 3 - fit-vs-moments width comparison.
@@ -1204,8 +1224,8 @@ function lanczosGamma(z: number): number {
 // This conversion needs the Gamma function, which lives here in production
 // only; the fit module stays Gamma-free.
 export function sigmaFromSuperGaussWidth(wPx: number, n: number): number {
-  const factor = Math.pow(2, -1 / n) * (lanczosGamma(2 / n) / (2 * lanczosGamma(1 / n)));
-  return wPx * Math.sqrt(factor);
+  const factor = dmath.pow(2, -1 / n) * (lanczosGamma(2 / n) / (2 * lanczosGamma(1 / n)));
+  return wPx * dmath.sqrt(factor);
 }
 
 // Compare model-bound fit widths against measured aperture moments, per axis.
@@ -1304,7 +1324,7 @@ export function computeResidualOutput(
   }
 
   return {
-    rmsCounts: finiteCount > 0 ? Math.sqrt(sumSquared / finiteCount) : 0,
+    rmsCounts: finiteCount > 0 ? dmath.sqrt(sumSquared / finiteCount) : 0,
     maxAbsCounts: maxAbs,
     display: { width: displayWidth, height: displayHeight, blockSizePx, values: displayValues },
   };

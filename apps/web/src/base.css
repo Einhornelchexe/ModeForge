@@ -417,3 +417,14 @@ button {
   line-height: 1.35;
   overflow-wrap: anywhere;
 }
+
+/* Empty result areas: a readable hint, not a footnote. */
+.mf-empty-hint {
+  font: 400 13px "Space Grotesk", system-ui, sans-serif;
+  color: #8b94a3;
+  line-height: 1.6;
+  padding: 14px 16px;
+  border: 1px dashed #253041;
+  border-radius: 8px;
+  max-width: 640px;
+}

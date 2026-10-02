@@ -1,8 +1,23 @@
 // Small shared HTML builders for the workbench views.
 
 import { esc } from "../format.ts";
+import type { CausticInfoKey, Strings } from "../i18n.ts";
 import { fv } from "../store.ts";
 import type { SimulationWarning } from "../../../../packages/api/src/index.ts";
+
+/**
+ * 1C-G/2: hover / keyboard-focus explanation next to one control. The glyph is
+ * focusable so the panel also opens from the keyboard (`:focus-within`), and
+ * the text is repeated in `aria-label` because the panel itself is
+ * `display: none` — and therefore out of the accessibility tree — until then.
+ * `data-info` is the hook the unit test counts.
+ */
+export function infoIcon(T: Strings, key: CausticInfoKey): string {
+  const text = T.causticInfo[key];
+  return `<span class="mf-info mf-info-inline"><span class="mf-info-anchor"><span class="mf-info-glyph" tabindex="0" role="img" data-info="${esc(
+    key,
+  )}" aria-label="${esc(text)}">i</span><span class="mf-info-panel">${esc(text)}</span></span></span>`;
+}
 
 export function unitInput(key: string, formatted: string, unit: string, opts: { placeholder?: string; small?: boolean } = {}): string {
   return `

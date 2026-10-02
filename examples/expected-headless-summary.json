@@ -20,6 +20,16 @@
     "warningCount": 0
   },
   {
+    "file": "measured-source.modeforge.json",
+    "kind": "modeforge-project",
+    "zGridCount": 3,
+    "componentCount": 3,
+    "matrixCount": 3,
+    "waistCount": 2,
+    "finalRadiusXmm": 0.648628405031,
+    "warningCount": 0
+  },
+  {
     "file": "thick-lens-pulse.modeforge.json",
     "kind": "modeforge-project",
     "zGridCount": 3,
@@ -27,6 +37,22 @@
     "matrixCount": 2,
     "waistCount": 1,
     "finalRadiusXmm": 0.483343669885,
+    "warningCount": 0
+  },
+  {
+    "file": "caustic-fit.headless.json",
+    "kind": "caustic-fit",
+    "w0Xmm": 0.2,
+    "w0Ymm": 0.2,
+    "z0Xmm": 50,
+    "z0Ymm": 50,
+    "m2X": 1.3,
+    "m2Y": 1.3,
+    "fitStatusX": "ready",
+    "fitStatusY": "ready",
+    "groupCount": 12,
+    "excludedCount": 0,
+    "uncertaintyStatus": null,
     "warningCount": 0
   },
   {
@@ -67,6 +93,22 @@
     "fitSigmaMinorPx": 0.999996,
     "fitThetaRad": 0.785398,
     "warningCount": 4
+  },
+  {
+    "file": "measured-envelope-propagation.headless.json",
+    "kind": "measured-envelope-propagation",
+    "propagationStatus": "modeled",
+    "clippingRisk": 0,
+    "sourceValid": 2048,
+    "boundaryTruncated": 0,
+    "planeCount": 1,
+    "bandEdgesX": {
+      "q16First": 0.630880607764,
+      "q16Mid": 1.05630688095,
+      "q16Last": 0.647574499177
+    },
+    "warningCount": 0,
+    "zGridCount": 201
   },
   {
     "file": "measured-fit.headless.json",

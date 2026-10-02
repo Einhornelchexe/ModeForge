@@ -112,3 +112,92 @@ export {
   SUGGESTED_ROI_NOISE_SUSPECT_FRACTION,
   SUGGESTED_ROI_PADDING_PX,
 } from "./thresholds.ts";
+// Pack-1-Plan v6 sections 2 and 3: the parallel caustic measurement entry.
+// Additive only - every export above keeps its meaning and its behaviour.
+export {
+  containerRadiometryDescriptor,
+  gammaDecode,
+  linearizeFrame,
+  radiometryFullScaleCounts,
+  radiometryPlaneVerdict,
+  resolveRadiometryDescriptor,
+  scanPngColorChunks,
+  srgbDecode,
+  srgbEncode,
+  SRGB_LINEAR_FOOT_L,
+  SRGB_LINEAR_FOOT_V,
+} from "./radiometry.ts";
+export type {
+  FrameLinearization,
+  FrameLinearizationReason,
+  PngColorChunks,
+  RadiometryResolution,
+  RadiometryUserStatement,
+} from "./radiometry.ts";
+export {
+  labAxisSources,
+  labSigmaPixels,
+  labTransform,
+  mapCovarianceToLab,
+  minorSigmaPixels,
+} from "./lab-mapping.ts";
+export type { LabTransform, PixelMomentSummary } from "./lab-mapping.ts";
+export {
+  buildFrameNullModel,
+  causticDecimationFactor,
+  createNoisePairStream,
+  erf,
+  nearestRankQuantile,
+  noiseScaleIsMeasured,
+  runRoiNullModel,
+  smallestSigmaPx,
+  truncationBoundPercent,
+  unavailableFrameNull,
+} from "./frame-null.ts";
+export type {
+  CausticScaleSource,
+  FrameNullConvergenceQuantile,
+  FrameNullExpansion,
+  FrameNullModel,
+  RoiNullModel,
+} from "./frame-null.ts";
+export { coverageSigmaOf, suggestCausticRoi } from "./caustic-roi.ts";
+export type { CausticRoiComponent, CausticRoiSuggestion } from "./caustic-roi.ts";
+export {
+  causticFarRingGeometry,
+  causticRingGeometry,
+  evaluateCausticSweep,
+  ringSignalCounts,
+  sweepSizeLabel,
+} from "./caustic-sweep.ts";
+export type { CausticSweepInput } from "./caustic-sweep.ts";
+export { buildCausticFrameObservation, causticObservationFingerprint } from "./caustic.ts";
+export type { CausticComparisonMode, CausticObservationImage, CausticObservationInput } from "./caustic.ts";
+export {
+  CAUSTIC_MC_MIN_VALID,
+  CAUSTIC_MC_REALIZATIONS,
+  CAUSTIC_MC_SEED,
+  CAUSTIC_MC_SEED_STRIDE,
+  CAUSTIC_MC_TARGET_DEC_SIGMA_PX,
+  CAUSTIC_PSD_TOL,
+  CAUSTIC_RING_NULL_QUANTILE,
+  CAUSTIC_ROI_COVERAGE_SIGMA,
+  CAUSTIC_ROI_K,
+  CAUSTIC_ROI_MIN_COVERAGE_SIGMA,
+  CAUSTIC_ROI_MIN_PIXELS,
+  CAUSTIC_ROI_NULL_QUANTILE,
+  CAUSTIC_ROI_NULL_SEED_OFFSET,
+  CAUSTIC_ROI_PADDING_ITERATIONS,
+  CAUSTIC_SWEEP_CONVERGENCE_QUANTILE,
+  CAUSTIC_MC_MAX_TOTAL_PIXELS,
+  CAUSTIC_SWEEP_EXPANSION_FACTORS,
+  CAUSTIC_SWEEP_FAR_RING_FACTOR,
+  CAUSTIC_WIDTH_SCATTER_BLOCKED_PERCENT,
+  CAUSTIC_WIDTH_SCATTER_REVIEW_PERCENT,
+} from "./thresholds.ts";
+export { resolutionVerdict, widthScatterVerdict } from "./frame-null.ts";
+export type { CausticAxisVerdict } from "./frame-null.ts";
+export { OME_XML_MAX_BYTES_DEFAULT, parseOmeXmlText, readOmeXml } from "./ome.ts";
+export type { OmeFrameMapping, OmeMapping, ReadOmeXmlOptions } from "./ome.ts";
+export { preflightImageFile } from "./preflight.ts";
+export type { ImagePreflightPage, ImagePreflightResult } from "./preflight.ts";

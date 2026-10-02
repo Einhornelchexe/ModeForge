@@ -1,8 +1,10 @@
 ModeForge is dual-licensed by part. Everything in this repository is
-MIT-licensed (text below) with one exception: the beam-profile image
-analyzer under packages/image is licensed AGPL-3.0-or-later, with
+MIT-licensed (text below) with two exceptions: the beam-profile image
+analyzer under packages/image and the caustic and back-calculation
+physics under packages/caustic are licensed AGPL-3.0-or-later, with
 commercial licenses available. See LICENSING.md for the exact map;
-the analyzer's own terms live in packages/image/LICENSE.
+their own terms live in packages/image/LICENSE and
+packages/caustic/LICENSE.
 
 ----------------------------------------------------------------------
 

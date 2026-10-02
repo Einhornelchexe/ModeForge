@@ -1,8 +1,8 @@
 // Optimizer tab — layout and bindings transcribed from the Claude Design source.
 
 import { relativeError, type BeamlineComponent, type TwoLensSolution } from "../../../../packages/api/src/index.ts";
-import { denseRunFor } from "../compute.ts";
-import { esc, fmtMm, sig } from "../format.ts";
+import { currentProjectInput, denseRunFor } from "../compute.ts";
+import { esc, fmtFractionPercent, fmtInt, fmtMm, sig, withUnit } from "../format.ts";
 import type { Strings } from "../i18n.ts";
 import { envelopeSvg, plotVals, type PlotVals } from "../plot.ts";
 import { S } from "../store.ts";
@@ -72,7 +72,7 @@ function leftPanel(T: Strings): string {
         ${bareInput("l2To", o.l2To, { small: true, blur: false, placeholder: "to" })}
         ${bareInput("l2Step", o.l2Step, { small: true, blur: false, placeholder: "step" })}
       </div>
-      <div class="mf-note">${combos} ${esc(T.candWord)}</div>
+      <div class="mf-note">${esc(fmtInt(combos))} ${esc(T.candWord)}</div>
     </div>
 
     <div style="display: flex; flex-direction: column; gap: 8px;">
@@ -104,8 +104,8 @@ function leftPanel(T: Strings): string {
         o.sensOn
           ? `<div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px;">
               ${fieldCol(T.sensShift, bareInput("sensShift", o.sensShift, { small: true, blur: false }))}
-              ${fieldCol("± f mm", bareInput("sensFocal", o.sensFocal, { small: true, blur: false }))}
-              ${fieldCol("± M²", bareInput("sensM2", o.sensM2, { small: true, blur: false }))}
+              ${fieldCol(T.sensF, bareInput("sensFocal", o.sensFocal, { small: true, blur: false }))}
+              ${fieldCol(T.sensM2, bareInput("sensM2", o.sensM2, { small: true, blur: false }))}
             </div>`
           : ""
       }
@@ -130,15 +130,18 @@ function resultsPanel(T: Strings): string {
   let comps: BeamlineComponent[] = [];
   if (selSol) {
     // re-simulate the winning layout densified for a smooth envelope (same
-    // components the optimizer built) — computed by the core, not the UI
+    // components the optimizer built) — computed by the core, not the UI.
+    // Stage 5b: in the complete project context (both archives included), with
+    // only the components replaced, so the source check before the run sees
+    // the project's own source and not a bare beam.
     comps = solutionComponents(selSol);
-    const dense = denseRunFor(S.project.beam, comps, 0);
+    const dense = denseRunFor(currentProjectInput(S), comps, 0);
     optPlot = plotVals(dense, selSol.beamline, comps);
   }
   const solRows = (res?.solutions ?? [])
     .map((sol) => {
       const mismatch =
-        sol.targetRadiusMm !== undefined ? `${(relativeError(sol.achievedRadiusMm, sol.targetRadiusMm) * 100).toFixed(1)}%` : sig(sol.score, 3);
+        sol.targetRadiusMm !== undefined ? fmtFractionPercent(relativeError(sol.achievedRadiusMm, sol.targetRadiusMm), 3) : sig(sol.score, 3);
       return `
       <button data-act="opt-sel" data-arg="${sol.rank}" class="sol-row${S.optSel === sol.rank ? " active" : ""}">
         <span style="font: 600 12px 'IBM Plex Mono'; color: #5CE1A0;">#${sol.rank}</span>
@@ -146,15 +149,19 @@ function resultsPanel(T: Strings): string {
         <span style="font: 500 11.5px 'IBM Plex Mono'; color: #E7ECF4;">${esc(fmtMm(sol.achievedRadiusMm))}</span>
         <span style="font: 500 11.5px 'IBM Plex Mono'; color: #97A1B2;">${esc(mismatch)}</span>
         <span style="font: 400 10.5px 'IBM Plex Mono'; color: #97A1B2;">${
-          sol.achievedWaistRadiusMm !== undefined ? `${esc(fmtMm(sol.achievedWaistRadiusMm))} @ ${esc(sig(sol.achievedWaistZmm, 4))}mm` : "—"
+          sol.achievedWaistRadiusMm !== undefined ? `${esc(fmtMm(sol.achievedWaistRadiusMm))} @ ${esc(withUnit(sig(sol.achievedWaistZmm, 4), "mm"))}` : "—"
         }</span>
         <span style="font: 400 10.5px 'IBM Plex Mono'; color: #97A1B2;">${sol.sensitivity ? `±${esc(fmtMm(sol.sensitivity.maxRadiusDeltaMm))}` : "—"}</span>
       </button>`;
     })
     .join("");
 
+  // U-84: `?? "—"` only catches null and undefined. A field that held a German
+  // decimal comma reached this line as NaN and was printed verbatim ("NaNmm")
+  // next to correctly guarded siblings. fmtMm/sig answer "—" for every
+  // non-finite value, so the guard is now the formatter, not the nullish check.
   const selSens = selSol?.sensitivity
-    ? `${T.sensWord}: ±${selSol.sensitivity.positionShiftMm ?? "—"}mm ${T.shiftWord} → ±${fmtMm(selSol.sensitivity.maxRadiusDeltaFromPositionMm ?? Number.NaN)} · ±${selSol.sensitivity.focalLengthShiftMm ?? "—"}mm f → ±${fmtMm(selSol.sensitivity.maxRadiusDeltaFromFocalLengthMm ?? Number.NaN)} · ΔM² ${selSol.sensitivity.m2Delta ?? "—"} → ±${fmtMm(selSol.sensitivity.maxRadiusDeltaFromM2Mm ?? Number.NaN)}`
+    ? `${T.sensWord}: ±${fmtMm(selSol.sensitivity.positionShiftMm)} ${T.shiftWord} → ±${fmtMm(selSol.sensitivity.maxRadiusDeltaFromPositionMm)} · ±${fmtMm(selSol.sensitivity.focalLengthShiftMm)} f → ±${fmtMm(selSol.sensitivity.maxRadiusDeltaFromFocalLengthMm)} · ΔM² ${sig(selSol.sensitivity.m2Delta, 3)} → ±${fmtMm(selSol.sensitivity.maxRadiusDeltaFromM2Mm)}`
     : T.notRequested;
 
   return `
@@ -174,8 +181,8 @@ function resultsPanel(T: Strings): string {
                   <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 6px;">
                     <div style="font: 600 12px 'IBM Plex Mono'; color: #E7ECF4;">#${selSol.rank} — ${esc(selSol.lens1.id)} + ${esc(selSol.lens2.id)}</div>
                     <div style="font: 400 10.5px 'IBM Plex Mono'; color: #8B94A3;">${esc(T.targetWord)} ${esc(
-                      fmtMm(selSol.targetRadiusMm ?? selSol.targetWaistRadiusMm ?? 0),
-                    )} · ${esc(T.achievedWord)} ${esc(fmtMm(selSol.achievedRadiusMm))} ${esc(T.atZWord)} ${esc(sig(selSol.targetZmm, 4))} mm</div>
+                      fmtMm(selSol.targetRadiusMm ?? selSol.targetWaistRadiusMm),
+                    )} · ${esc(T.achievedWord)} ${esc(fmtMm(selSol.achievedRadiusMm))} ${esc(T.atZWord)} ${esc(withUnit(sig(selSol.targetZmm, 4), "mm"))}</div>
                     <div style="flex: 1;"></div>
                     <button data-act="send-solution" class="btn-solid">${esc(T.sendToBeamline)}</button>
                   </div>

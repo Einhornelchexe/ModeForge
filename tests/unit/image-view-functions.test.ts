@@ -55,6 +55,7 @@ import {
   superGaussInterpretation,
   umToDisplay,
 } from "../../apps/web/src/views/image.ts";
+import { MINUS, withUnit } from "../../apps/web/src/format.ts";
 import { strings } from "../../apps/web/src/i18n.ts";
 import { S } from "../../apps/web/src/store.ts";
 import { warningCard } from "../../apps/web/src/views/ui.ts";
@@ -252,14 +253,17 @@ test("VF-08: imageCloseupKind separates the d4-driven window from the fixed floo
 // ── VF-09 umToDisplay ─────────────────────────────────────────────────────
 
 test("VF-09: umToDisplay switches to mm at 1000 um and reports missing values as an em dash", () => {
-  assert.equal(umToDisplay(0), "0 µm");
-  assert.equal(umToDisplay(80), "80 µm");
-  assert.equal(umToDisplay(999), "999 µm");
-  assert.equal(umToDisplay(1000), "1 mm");
-  // Three significant digits, and the shared formatter only trims a trailing
-  // zero run that takes the decimal point with it: 1.5 mm prints as "1.50 mm".
-  assert.equal(umToDisplay(1500), "1.50 mm");
-  assert.equal(umToDisplay(-2000), "-2 mm");
+  // The value and its unit are joined by a hard space, so the pair never breaks
+  // across two lines; a negative value carries the typographic minus.
+  assert.equal(umToDisplay(0), withUnit("0", "µm"));
+  assert.equal(umToDisplay(80), withUnit("80", "µm"));
+  assert.equal(umToDisplay(999), withUnit("999", "µm"));
+  assert.equal(umToDisplay(1000), withUnit("1", "mm"));
+  // U-82: the trailing-zero trim used to fire only when the whole fraction was
+  // zeros, so three significant digits of 1.5 came out as "1.50" — a third
+  // digit the value does not have. It now reads "1.5".
+  assert.equal(umToDisplay(1500), withUnit("1.5", "mm"));
+  assert.equal(umToDisplay(-2000), withUnit(`${MINUS}2`, "mm"));
   assert.equal(umToDisplay(null), "—");
   assert.equal(umToDisplay(undefined), "—");
   assert.equal(umToDisplay(Number.NaN), "—");
@@ -839,10 +843,13 @@ test("VF-25: crossed physical and pixel axes swap the pixel parenthetical", () =
     () => renderImageTab(T),
   );
   const value = tileValueHtml(html, T.imgD4Sigma);
-  assert.ok(value.startsWith("400 µm × 80 µm"), `the micrometre pair keeps the physical order: ${value}`);
+  assert.ok(
+    value.startsWith(`${withUnit("400", "µm")} × ${withUnit("80", "µm")}`),
+    `the micrometre pair keeps the physical order: ${value}`,
+  );
   assert.equal(
     sizePxSpanContent(value),
-    "(10 px × 40 px)",
+    `(${withUnit("10", "px")} × ${withUnit("40", "px")})`,
     "the pixel parenthetical must follow the physical axis identity, not its own sort order",
   );
 });
@@ -854,8 +861,15 @@ test("VF-26: aligned physical and pixel axes keep the pixel parenthetical in pla
     () => renderImageTab(T),
   );
   const value = tileValueHtml(html, T.imgD4Sigma);
-  assert.ok(value.startsWith("400 µm × 80 µm"), `the micrometre pair is unchanged: ${value}`);
-  assert.equal(sizePxSpanContent(value), "(40 px × 10 px)", "aligned axes keep the pixel pair in pixel-major order");
+  assert.ok(
+    value.startsWith(`${withUnit("400", "µm")} × ${withUnit("80", "µm")}`),
+    `the micrometre pair is unchanged: ${value}`,
+  );
+  assert.equal(
+    sizePxSpanContent(value),
+    `(${withUnit("40", "px")} × ${withUnit("10", "px")})`,
+    "aligned axes keep the pixel pair in pixel-major order",
+  );
 });
 
 test("VF-27: an uncalibrated run shows the pixel pair alone, with no micrometre token in the tile", () => {
@@ -867,7 +881,10 @@ test("VF-27: an uncalibrated run shows the pixel pair alone, with no micrometre 
   // Without a physical decomposition there is no axis identity to follow, so
   // the pair stays in pixel-major order and carries no parenthetical at all.
   const value = tileValueHtml(html, T.imgD4Sigma);
-  assert.ok(stripTags(value).startsWith("40 px × 10 px"), `the released-width tile leads with the bare pixel pair: ${value}`);
+  assert.ok(
+    stripTags(value).startsWith(`${withUnit("40", "px")} × ${withUnit("10", "px")}`),
+    `the released-width tile leads with the bare pixel pair: ${value}`,
+  );
   assert.ok(!MICROMETRE_TOKEN.test(value), `no micrometre token may appear in the tile value: ${value}`);
   assert.equal(sizePxSpanContent(value), null, "there is no pixel parenthetical when there is no micrometre primary");
   assert.ok(!html.includes("undefined"));
@@ -1363,8 +1380,8 @@ function suppressedResult(): ImageAnalysisResult {
 
 test("VF-45: ungated headline cards render the info glyph and localized long text in both languages", () => {
   const expected = {
-    en: "Only D4sigma passes the release checks. The 1/e2 and FWHM values are profile-cut widths, and the fit 4-sigma value is a model width. When D4sigma is suppressed, these values rest on the unreleased fit and are shown for orientation only. The D4sigma release checks cover fit convergence, non-positive amplitude, residual ceiling, the ellipse/ROI clipping gate, alpha consistency, multi-peak, and coverage.",
-    de: "Nur D4sigma durchlaeuft die Freigabepruefungen. Die 1/e2- und FWHM-Werte sind Breiten aus Profilschnitten, die Fit-4-sigma-Breite ist eine Modellbreite. Wenn D4sigma unterdrueckt ist, beruhen diese Werte auf dem nicht freigegebenen Fit und dienen nur der Orientierung. Die D4sigma-Freigabepruefungen umfassen Fit-Konvergenz, nicht-positive Amplitude, Residuenobergrenze, das Ellipse/ROI-Clipping-Gate, Alpha-Konsistenz, Mehrfach-Peak und Abdeckung.",
+    en: "Only D4σ passes the release checks. The 1/e2 and FWHM values are profile-cut widths, and the fit 4-sigma value is a model width. When D4σ is suppressed, these values rest on the unreleased fit and are shown for orientation only. The D4σ release checks cover fit convergence, non-positive amplitude, residual ceiling, the ellipse/ROI clipping gate, alpha consistency, multi-peak, and coverage.",
+    de: "Nur D4σ durchläuft die Freigabeprüfungen. Die 1/e2- und FWHM-Werte sind Breiten aus Profilschnitten, die Fit-4-sigma-Breite ist eine Modellbreite. Wenn D4σ unterdrückt ist, beruhen diese Werte auf dem nicht freigegebenen Fit und dienen nur der Orientierung. Die D4σ-Freigabeprüfungen umfassen Fit-Konvergenz, nicht-positive Amplitude, Residuenobergrenze, das Ellipse/ROI-Clipping-Gate, Alpha-Konsistenz, Mehrfach-Peak und Abdeckung.",
   } as const;
   assert.equal(strings("en").imgUngatedInfo, expected.en, "en long text is pinned in all three i18n places");
   assert.equal(strings("de").imgUngatedInfo, expected.de, "de long text is pinned in all three i18n places");

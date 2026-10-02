@@ -1,3 +1,4 @@
+import { dmath } from "../../core/src/index.ts";
 import type { FitResult, Gauss2dFitParams } from "./fit.ts";
 import { computeEllipseMoments, type ImageMoments } from "./moments.ts";
 import {
@@ -26,6 +27,9 @@ import {
   RESIDUAL_RMS_PEAK_FRACTION,
   RESIDUAL_RMS_SIGMA_FACTOR,
 } from "./thresholds.ts";
+
+/** Shared scratch for sincos: safe because non-recursive and JavaScript is single-threaded per realm. */
+const APERTURE_TRIG_SCRATCH = new Float64Array(2);
 
 // Stage-B aperture-moments pipeline (S18d-B, Plan v5 section 4).
 //
@@ -356,8 +360,9 @@ function evaluateResidualGate(
   ceilingPeakCounts: number,
 ): ApertureAssessment["gates"]["residual"] {
   const { values, width } = corrected;
-  const cos = Math.cos(params.thetaRad);
-  const sin = Math.sin(params.thetaRad);
+  dmath.sincos(params.thetaRad, APERTURE_TRIG_SCRATCH);
+  const sin = APERTURE_TRIG_SCRATCH[0]!;
+  const cos = APERTURE_TRIG_SCRATCH[1]!;
   const s1 = params.sigmaMajorPx;
   const s2 = params.sigmaMinorPx;
   const invTwoS1Sq = s1 > 0 ? 1 / (2 * s1 * s1) : 0;
@@ -381,7 +386,7 @@ function evaluateResidualGate(
         params.backgroundCounts +
         slopeX * dx +
         slopeY * dy +
-        params.amplitudeCounts * Math.exp(-(uTerm + vTerm));
+        params.amplitudeCounts * dmath.exp(-(uTerm + vTerm));
       const residual = value - model;
       if (!Number.isFinite(residual)) {
         return {
@@ -394,7 +399,7 @@ function evaluateResidualGate(
       count += 1;
     }
   }
-  const rmsCounts = count > 0 ? Math.sqrt(sumSquared / count) : 0;
+  const rmsCounts = count > 0 ? dmath.sqrt(sumSquared / count) : 0;
   const maxAllowedCounts = residualMaxAllowed(ceilingPeakCounts, sigmaBCounts);
   return { rmsCounts, maxAllowedCounts, high: rmsCounts > maxAllowedCounts };
 }
@@ -414,10 +419,11 @@ function evaluateClippingGate(
 ): ApertureAssessment["gates"]["clipping"] {
   const a = APERTURE_ALPHA_CHECK * params.sigmaMajorPx;
   const b = APERTURE_ALPHA_CHECK * params.sigmaMinorPx;
-  const cos = Math.cos(params.thetaRad);
-  const sin = Math.sin(params.thetaRad);
-  const ex = Math.sqrt(a * cos * (a * cos) + b * sin * (b * sin));
-  const ey = Math.sqrt(a * sin * (a * sin) + b * cos * (b * cos));
+  dmath.sincos(params.thetaRad, APERTURE_TRIG_SCRATCH);
+  const sin = APERTURE_TRIG_SCRATCH[0]!;
+  const cos = APERTURE_TRIG_SCRATCH[1]!;
+  const ex = dmath.sqrt(a * cos * (a * cos) + b * sin * (b * sin));
+  const ey = dmath.sqrt(a * sin * (a * sin) + b * cos * (b * cos));
   if (!Number.isFinite(ex) || !Number.isFinite(ey)) return { checkEllipseInside: false };
   const xMin = roi.x0;
   const xMax = roi.x0 + roi.width - 1;
@@ -469,11 +475,15 @@ function ellipseMomentsPass(
 //
 // Callers must pass finite sigmas > 0 (revision 9.3 guards that on the
 // public surface); the loop would not terminate on non-finite input.
-function alphaMcDecimationFactor(sigmaMajorPx: number, sigmaMinorPx: number): number {
+export function alphaMcDecimationFactor(sigmaMajorPx: number, sigmaMinorPx: number): number {
+  // Step selection is EXACT by plan §3: dmath.ceilLog2 differs on purpose from
+  // the former native Math.ceil(Math.log2(x)) template, which rounded at the
+  // boundary (e.g. just above 256 the native ceil gave 256 where the exact
+  // ceil gives 512). The power-of-two step must not depend on native rounding.
   let b =
     sigmaMajorPx <= ALPHA_MC_TARGET_DEC_SIGMA_PX
       ? 1
-      : Math.pow(2, Math.ceil(Math.log2(sigmaMajorPx / ALPHA_MC_TARGET_DEC_SIGMA_PX)));
+      : dmath.pow2(dmath.ceilLog2(sigmaMajorPx / ALPHA_MC_TARGET_DEC_SIGMA_PX));
   while (b > 1 && sigmaMinorPx / b < ALPHA_MC_MIN_DEC_SIGMA_PX) b = b / 2;
   return b;
 }
@@ -493,7 +503,7 @@ function relativeScatterPercent(samples: number[], reference: number | null): nu
   const mean = sum / samples.length;
   let sumSq = 0;
   for (const value of samples) sumSq += (value - mean) * (value - mean);
-  const std = Math.sqrt(sumSq / (samples.length - 1));
+  const std = dmath.sqrt(sumSq / (samples.length - 1));
   const percent = (100 * std) / reference;
   return Number.isFinite(percent) ? percent : null;
 }
@@ -596,12 +606,13 @@ function evaluateAlphaConsistencyGate(
       const centerXDec = (params.centerXPx - (b - 1) / 2) / b;
       const centerYDec = (params.centerYPx - (b - 1) / 2) / b;
       const sigmaBDec = sigmaBCounts / b;
-      const cos = Math.cos(params.thetaRad);
-      const sin = Math.sin(params.thetaRad);
+      dmath.sincos(params.thetaRad, APERTURE_TRIG_SCRATCH);
+      const sin = APERTURE_TRIG_SCRATCH[0]!;
+      const cos = APERTURE_TRIG_SCRATCH[1]!;
       const checkMajor = APERTURE_ALPHA_CHECK * sigmaMajorDec;
       const checkMinor = APERTURE_ALPHA_CHECK * sigmaMinorDec;
-      const ex = Math.sqrt(checkMajor * checkMajor * cos * cos + checkMinor * checkMinor * sin * sin);
-      const ey = Math.sqrt(checkMajor * checkMajor * sin * sin + checkMinor * checkMinor * cos * cos);
+      const ex = dmath.sqrt(checkMajor * checkMajor * cos * cos + checkMinor * checkMinor * sin * sin);
+      const ey = dmath.sqrt(checkMajor * checkMajor * sin * sin + checkMinor * checkMinor * cos * cos);
       const halfW = Math.ceil(ex) + 2;
       const halfH = Math.ceil(ey) + 2;
       const gridW = 2 * halfW + 1;
@@ -647,7 +658,7 @@ function evaluateAlphaConsistencyGate(
             const u = dx * cos + dy * sin;
             const v = -dx * sin + dy * cos;
             model[y * gridW + x] =
-              params.amplitudeCounts * Math.exp(-(u * u * invTwoS1Sq + v * v * invTwoS2Sq));
+              params.amplitudeCounts * dmath.exp(-(u * u * invTwoS1Sq + v * v * invTwoS2Sq));
           }
         }
         const scratch = new Float64Array(gridW * gridH);
@@ -677,10 +688,11 @@ function evaluateAlphaConsistencyGate(
             let u1 = 0;
             while (u1 <= 0) u1 = 1 - rand();
             const u2 = rand();
-            const radius = Math.sqrt(-2 * Math.log(u1));
+            const radius = dmath.sqrt(-2 * dmath.log(u1));
             const angle = 2 * Math.PI * u2;
-            spare = radius * Math.sin(angle);
-            return radius * Math.cos(angle);
+            dmath.sincos(angle, APERTURE_TRIG_SCRATCH);
+            spare = radius * APERTURE_TRIG_SCRATCH[0]!;
+            return radius * APERTURE_TRIG_SCRATCH[1]!;
           };
           for (let i = 0; i < scratch.length; i += 1) {
             scratch[i] = model[i] + sigmaBDec * gauss();
@@ -753,8 +765,8 @@ function evaluateAlphaConsistencyGate(
             sumSqMajor += deltaMajorSamples[i] * deltaMajorSamples[i];
             sumSqMinor += deltaMinorSamples[i] * deltaMinorSamples[i];
           }
-          const rmsMajor = Math.sqrt(sumSqMajor / deltaMajorSamples.length);
-          const rmsMinor = Math.sqrt(sumSqMinor / deltaMinorSamples.length);
+          const rmsMajor = dmath.sqrt(sumSqMajor / deltaMajorSamples.length);
+          const rmsMinor = dmath.sqrt(sumSqMinor / deltaMinorSamples.length);
           thresholdMajorPercent = Math.max(ALPHA_CONSISTENCY_MAX_PERCENT, ALPHA_MC_K * rmsMajor);
           thresholdMinorPercent = Math.max(ALPHA_CONSISTENCY_MAX_PERCENT, ALPHA_MC_K * rmsMinor);
           nullRmsMajorPercent = rmsMajor;
@@ -845,7 +857,7 @@ function evaluateMultiPeakGate(
   const scannedPixelCount = roi.width * roi.height;
   const evtThresholdCounts =
     sigmaBCounts > 0
-      ? sigmaBCounts * (Math.sqrt(2 * Math.log(Math.max(2, scannedPixelCount))) + MULTI_PEAK_EVT_MARGIN)
+      ? sigmaBCounts * (dmath.sqrt(2 * dmath.log(Math.max(2, scannedPixelCount))) + MULTI_PEAK_EVT_MARGIN)
       : 0;
   const peakFloorCounts = MULTI_PEAK_MIN_PEAK_FRACTION * ceilingPeakCounts;
   if (params === null) {
@@ -893,7 +905,7 @@ function evaluateMultiPeakGate(
     for (const other of accepted) {
       const dx = candidate.x - other.x;
       const dy = candidate.y - other.y;
-      const distance = Math.sqrt(dx * dx + dy * dy);
+      const distance = dmath.sqrt(dx * dx + dy * dy);
       if (distance <= separationPx) {
         farFromAll = false;
         break;
@@ -979,7 +991,7 @@ function evaluateAbsorbedPower(
   const roiPixelCount = roi.width * roi.height;
   const fittedBackgroundCounts =
     params !== null && Number.isFinite(params.backgroundCounts) ? params.backgroundCounts : null;
-  const noisePositiveCounts = (roiPixelCount * sigmaBCounts) / Math.sqrt(2 * Math.PI);
+  const noisePositiveCounts = (roiPixelCount * sigmaBCounts) / dmath.sqrt(2 * Math.PI);
   const beamPowerRaw = totalPositiveCounts - noisePositiveCounts;
   const beamPowerCounts = Number.isFinite(beamPowerRaw) && beamPowerRaw > 0 ? beamPowerRaw : null;
   const flatRaw =
@@ -1023,8 +1035,9 @@ function evaluateAbsorbedPower(
   if (!Number.isFinite(modelPowerCounts) || !(modelPowerCounts > 0)) return noMeasurement;
 
   const { values, width } = corrected;
-  const cos = Math.cos(params.thetaRad);
-  const sin = Math.sin(params.thetaRad);
+  dmath.sincos(params.thetaRad, APERTURE_TRIG_SCRATCH);
+  const sin = APERTURE_TRIG_SCRATCH[0]!;
+  const cos = APERTURE_TRIG_SCRATCH[1]!;
   const invTwoS1Sq = 1 / (2 * params.sigmaMajorPx * params.sigmaMajorPx);
   const invTwoS2Sq = 1 / (2 * params.sigmaMinorPx * params.sigmaMinorPx);
   const slopeX = params.backgroundSlopeXCountsPerPx ?? 0;
@@ -1039,8 +1052,8 @@ function evaluateAbsorbedPower(
   for (const probeAlpha of ABSORBED_POWER_PROBE_ALPHAS) {
     const semiMajor = probeAlpha * params.sigmaMajorPx;
     const semiMinor = probeAlpha * params.sigmaMinorPx;
-    const ex = Math.sqrt(semiMajor * cos * (semiMajor * cos) + semiMinor * sin * (semiMinor * sin));
-    const ey = Math.sqrt(semiMajor * sin * (semiMajor * sin) + semiMinor * cos * (semiMinor * cos));
+    const ex = dmath.sqrt(semiMajor * cos * (semiMajor * cos) + semiMinor * sin * (semiMinor * sin));
+    const ey = dmath.sqrt(semiMajor * sin * (semiMajor * sin) + semiMinor * cos * (semiMinor * cos));
     if (!Number.isFinite(ex) || !Number.isFinite(ey)) continue;
     // The probe is only honest when its whole ellipse is inside the analysis
     // domain: a probe clipped by the ROI measures a different region than the
@@ -1074,7 +1087,7 @@ function evaluateAbsorbedPower(
           params.backgroundCounts +
           slopeX * dx +
           slopeY * dy +
-          params.amplitudeCounts * Math.exp(-(u * u * invTwoS1Sq + v * v * invTwoS2Sq));
+          params.amplitudeCounts * dmath.exp(-(u * u * invTwoS1Sq + v * v * invTwoS2Sq));
         const residual = value - model;
         if (!Number.isFinite(residual)) {
           finite = false;
@@ -1086,7 +1099,7 @@ function evaluateAbsorbedPower(
     }
     if (!finite || aperturePixelCount === 0) continue;
     const apertureExcessFraction = excess / modelPowerCounts;
-    const expectedNoiseFraction = (sigmaBCounts * Math.sqrt(aperturePixelCount)) / modelPowerCounts;
+    const expectedNoiseFraction = (sigmaBCounts * dmath.sqrt(aperturePixelCount)) / modelPowerCounts;
     if (!Number.isFinite(apertureExcessFraction) || !Number.isFinite(expectedNoiseFraction)) continue;
     availableProbeAlphas.push(probeAlpha);
     const thresholdFraction = Math.max(
@@ -1159,8 +1172,9 @@ function evaluatePedestal(
   // pixel counts as outside; the normal path uses the rotated-ellipse
   // quadratic membership without rounding loss.
   const hasArea = semiMajor > 0 && semiMinor > 0;
-  const cos = Math.cos(params.thetaRad);
-  const sin = Math.sin(params.thetaRad);
+  dmath.sincos(params.thetaRad, APERTURE_TRIG_SCRATCH);
+  const sin = APERTURE_TRIG_SCRATCH[0]!;
+  const cos = APERTURE_TRIG_SCRATCH[1]!;
   let sumOutside = 0;
   let countOutside = 0;
   for (let y = roi.y0; y < roi.y0 + roi.height; y += 1) {
@@ -1243,10 +1257,11 @@ function evaluateCoverage(
     return unmeasured;
   }
   if (!Number.isFinite(params.amplitudeCounts)) return unmeasured;
-  const cos = Math.cos(params.thetaRad);
-  const sin = Math.sin(params.thetaRad);
-  const ex = Math.sqrt(semiMajor * cos * (semiMajor * cos) + semiMinor * sin * (semiMinor * sin));
-  const ey = Math.sqrt(semiMajor * sin * (semiMajor * sin) + semiMinor * cos * (semiMinor * cos));
+  dmath.sincos(params.thetaRad, APERTURE_TRIG_SCRATCH);
+  const sin = APERTURE_TRIG_SCRATCH[0]!;
+  const cos = APERTURE_TRIG_SCRATCH[1]!;
+  const ex = dmath.sqrt(semiMajor * cos * (semiMajor * cos) + semiMinor * sin * (semiMinor * sin));
+  const ey = dmath.sqrt(semiMajor * sin * (semiMajor * sin) + semiMinor * cos * (semiMinor * cos));
   if (!Number.isFinite(ex) || !Number.isFinite(ey)) return unmeasured;
   if (!Number.isFinite(params.centerXPx) || !Number.isFinite(params.centerYPx)) return unmeasured;
 
@@ -1277,7 +1292,7 @@ function evaluateCoverage(
       const v = -dx * sin + dy * cos;
       const uTerm = s1 > 0 ? u * u * invTwoS1Sq : u === 0 ? 0 : Number.POSITIVE_INFINITY;
       const vTerm = s2 > 0 ? v * v * invTwoS2Sq : v === 0 ? 0 : Number.POSITIVE_INFINITY;
-      const model = params.amplitudeCounts * Math.exp(-(uTerm + vTerm));
+      const model = params.amplitudeCounts * dmath.exp(-(uTerm + vTerm));
       const out = outRow + (x - bx0);
       full[out] = model;
       masked[out] = Number.isFinite(values[row + x]) ? model : Number.NaN;

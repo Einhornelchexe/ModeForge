@@ -7,7 +7,7 @@
     <meta name="robots" content="index, follow" />
     <meta
       name="description"
-      content="The ModeForge workbench: paraxial beamline design, pulse fluence, two-lens optimizer, ZMX/AGF import, measured-beam M² fit, scalar field propagation and camera beam-image analysis — all computed locally in your browser."
+      content="ModeForge workbench: beamline design, pulse fluence, lens optimizer, ZMX import, beam and caustic fits, field propagation and beam-image analysis."
     />
     <meta name="application-name" content="ModeForge" />
     <meta name="author" content="Rho-Labs" />
@@ -29,7 +29,24 @@
     <meta property="og:image:alt" content="ModeForge - design laser beamlines in your browser with honest physics" />
   </head>
   <body>
-    <div id="app"></div>
+    <div id="app">
+      <div style="max-width: 860px; margin: 40px auto; padding: 0 20px; font-family: system-ui, sans-serif; color: #E7ECF4; background: #0a0d12; line-height: 1.55;">
+        <h1>ModeForge Workbench</h1>
+        <p>ModeForge is a browser-local laser beamline workbench for exploring and analyzing optical setups. Your work and calculations stay in your browser; nothing is uploaded.</p>
+        <ul>
+          <li>Design a beamline with a paraxial ABCD envelope and inspect aperture margins along the path.</li>
+          <li>Calculate pulse energy, peak power and fluence to understand the energy carried by your beam.</li>
+          <li>Use the two-lens optimizer to explore lens combinations for a desired beam waist.</li>
+          <li>Import optical designs and glass data from ZMX and AGF files.</li>
+          <li>Fit beam quality from caustic measurements and examine the measured beam's propagation.</li>
+          <li>Run gated caustic campaigns from camera image stacks, with back-calculation through a measurement train.</li>
+          <li>Explore scalar field propagation to see how diffraction changes the optical field.</li>
+          <li>Analyze camera beam profiles to inspect the shape and properties of an image.</li>
+        </ul>
+        <p>Learn more: <a href="./">Overview</a>, <a href="guide.html">Guide</a>, <a href="de/">Deutsch</a>, <a href="impressum.html">Legal notice</a>, <a href="datenschutz.html">Privacy</a>.</p>
+        <noscript><p>The workbench needs JavaScript; the guide explains every tool.</p></noscript>
+      </div>
+    </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

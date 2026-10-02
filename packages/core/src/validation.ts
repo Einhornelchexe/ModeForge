@@ -1,5 +1,5 @@
 import { assertFiniteNumber, assertPositive } from "./units.ts";
-import type { BeamInput, BeamlineComponent, BeamlineInput, PulseInput } from "./contracts.ts";
+import type { BeamInput, BeamlineComponent, BeamlineInput, CausticProvenance, PulseInput } from "./contracts.ts";
 
 export type ValidationResult<T> =
   | { ok: true; value: T; errors: [] }
@@ -63,6 +63,97 @@ function validateFiniteRadiusOrInfinity(value: unknown, name: string, errors: st
   }
 }
 
+const provenanceSources = new Set(["intrinsic", "delivered-sample", "delivered-population"]);
+const provenanceFitStatuses = new Set(["ready", "review"]);
+const provenanceUncertaintyStatuses = new Set(["complete", "review"]);
+
+function validateNonEmptyString(value: unknown, name: string, errors: string[]): void {
+  if (typeof value !== "string" || value.length === 0) {
+    errors.push(`${name} must be a non-empty string`);
+  }
+}
+
+function validateCausticProvenance(provenance: unknown, errors: string[]): void {
+  if (!isRecord(provenance)) {
+    errors.push("provenance must be an object");
+    return;
+  }
+  const version = provenance.schemaVersion;
+  if (version !== "1" && version !== "2") {
+    errors.push('provenance.schemaVersion must be "1" or "2"');
+    return;
+  }
+  validateNonEmptyString(provenance.campaignFingerprint, "provenance.campaignFingerprint", errors);
+  validateNonEmptyString(provenance.fitFingerprint, "provenance.fitFingerprint", errors);
+  if (!provenanceSources.has(String(provenance.source))) {
+    errors.push("provenance.source must be intrinsic, delivered-sample, or delivered-population");
+  }
+  if (!provenanceFitStatuses.has(String(provenance.fitStatusX))) {
+    errors.push("provenance.fitStatusX must be ready or review");
+  }
+  if (!provenanceFitStatuses.has(String(provenance.fitStatusY))) {
+    errors.push("provenance.fitStatusY must be ready or review");
+  }
+  if (!provenanceUncertaintyStatuses.has(String(provenance.uncertaintyStatus))) {
+    errors.push("provenance.uncertaintyStatus must be complete or review");
+  }
+  if (typeof provenance.m2CanonicalizedX !== "boolean") {
+    errors.push("provenance.m2CanonicalizedX must be a boolean");
+  }
+  if (typeof provenance.m2CanonicalizedY !== "boolean") {
+    errors.push("provenance.m2CanonicalizedY must be a boolean");
+  }
+  validateNonEmptyString(provenance.createdAt, "provenance.createdAt", errors);
+
+  if (version === "1") {
+    if (provenance.ensembleDigest !== undefined) {
+      validateNonEmptyString(provenance.ensembleDigest, "provenance.ensembleDigest", errors);
+    }
+    try {
+      assertFiniteNumber(provenance.zRefMm as number, "provenance.zRefMm");
+    } catch (error) {
+      errors.push(error instanceof Error ? error.message : String(error));
+    }
+    return;
+  }
+
+  // Version 2 discriminated union
+  const plane = provenance.plane;
+  if (plane !== "measured" && plane !== "recovered") {
+    errors.push('provenance.plane must be "measured" or "recovered"');
+    return;
+  }
+
+  if (plane === "measured") {
+    try {
+      assertFiniteNumber(provenance.zRefMm as number, "provenance.zRefMm");
+    } catch (error) {
+      errors.push(error instanceof Error ? error.message : String(error));
+    }
+    if (provenance.ensembleDigest !== undefined) {
+      validateNonEmptyString(provenance.ensembleDigest, "provenance.ensembleDigest", errors);
+    }
+    if (provenance.ensembleCalibrationDigest !== undefined) {
+      validateNonEmptyString(provenance.ensembleCalibrationDigest, "provenance.ensembleCalibrationDigest", errors);
+    }
+    if (provenance.trainFingerprint !== undefined) {
+      errors.push("provenance.trainFingerprint is forbidden for measured plane");
+    }
+    if (provenance.recoveryDigest !== undefined) {
+      errors.push("provenance.recoveryDigest is forbidden for measured plane");
+    }
+  } else {
+    // Recovered plane
+    if (provenance.zRefMm !== 0) {
+      errors.push("provenance.zRefMm must be 0 for recovered plane");
+    }
+    validateNonEmptyString(provenance.trainFingerprint, "provenance.trainFingerprint", errors);
+    validateNonEmptyString(provenance.recoveryDigest, "provenance.recoveryDigest", errors);
+    validateNonEmptyString(provenance.ensembleDigest, "provenance.ensembleDigest", errors);
+    validateNonEmptyString(provenance.ensembleCalibrationDigest, "provenance.ensembleCalibrationDigest", errors);
+  }
+}
+
 export function validateBeamInput(input: BeamInput): ValidationResult<BeamInput> {
   const errors: string[] = [];
   const record = input as unknown;
@@ -89,11 +180,28 @@ export function validateBeamInput(input: BeamInput): ValidationResult<BeamInput>
     }
     if (input.kind === "moment") {
       assertPositive(record.d4SigmaDiameterXmm as number, "d4SigmaDiameterXmm");
-      validateOptionalPositive(record.d4SigmaDiameterYmm, "d4SigmaDiameterYmm", errors);
       validateRequiredFinite(record.waistPositionXmm, "waistPositionXmm", errors);
-      validateOptionalFinite(record.waistPositionYmm, "waistPositionYmm", errors);
       validateRequiredM2(record.m2x, "m2x", errors);
-      validateM2(record.m2y, "m2y", errors);
+      const provenance = record.provenance as CausticProvenance | undefined;
+      if (provenance !== undefined) {
+        validateCausticProvenance(provenance, errors);
+        validateOptionalPositive(record.d4SigmaDiameterYmm, "d4SigmaDiameterYmm", errors);
+        if (record.d4SigmaDiameterYmm === undefined) {
+          errors.push("d4SigmaDiameterYmm is required when provenance is present");
+        }
+        validateOptionalFinite(record.waistPositionYmm, "waistPositionYmm", errors);
+        if (record.waistPositionYmm === undefined) {
+          errors.push("waistPositionYmm is required when provenance is present");
+        }
+        validateM2(record.m2y, "m2y", errors);
+        if (record.m2y === undefined) {
+          errors.push("m2y is required when provenance is present");
+        }
+      } else {
+        validateOptionalPositive(record.d4SigmaDiameterYmm, "d4SigmaDiameterYmm", errors);
+        validateOptionalFinite(record.waistPositionYmm, "waistPositionYmm", errors);
+        validateM2(record.m2y, "m2y", errors);
+      }
     }
   } catch (error) {
     errors.push(error instanceof Error ? error.message : String(error));

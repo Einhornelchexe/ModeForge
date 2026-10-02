@@ -442,6 +442,13 @@ test("S21: existing input shapes serialize byte-identically to the pre-stage bas
   // on the baseline and linux re-measured on the identical analyzer state.
   // Math.pow is resolved by the OS math library, moving the last bits of the
   // iterative fit between OSes; every other result section is bit-identical.
+  // stage 5d lane B4r: first changed function pow at packages/image/src/reporting.ts
+  // (super-Gauss model evaluation, dmath.pow instead of the OS Math.pow); only
+  // residuals.superGauss.* moved in their last bits, the fitted parameters did not.
+  // stage 5d lane B3 (fit.ts, analyze.ts): first changed function pow in the fit
+  // kernels (dmath.pow instead of the OS Math.pow). Since then win32 and linux give
+  // the SAME digest for every case (verified with Node 24.14.0 on both), so the
+  // analyzer output no longer depends on the OS math library.
   if (process.platform !== "win32" && process.platform !== "linux") {
     t.skip(`platform-specific digest baseline is unavailable for ${process.platform}`);
     return;
@@ -461,16 +468,16 @@ test("S21: existing input shapes serialize byte-identically to the pre-stage bas
     {
       label: "clean-full-frame-float32",
       digests: {
-        win32: "778b736ee777ecb60caf80e88dc575b3",
-        linux: "8aa5aaf33725c920d199f64caee06ff1",
+        win32: "e5f05dcdd71ec02602c2634d8787deee",
+        linux: "e5f05dcdd71ec02602c2634d8787deee",
       },
       input: { pixels: cleanPixels, width: 96, height: 96, dtype: "float32" },
     },
     {
       label: "noisy-manual-offset-with-roi",
       digests: {
-        win32: "544d6e0fc4e2d17fd6aaf24b41ce6c93",
-        linux: "96da41b6083145ad088c625fdf42fb17",
+        win32: "5fa87aaa832d4abcd0fe1faca55b3304",
+        linux: "5fa87aaa832d4abcd0fe1faca55b3304",
       },
       input: {
         pixels: noisyPixels,
@@ -484,8 +491,8 @@ test("S21: existing input shapes serialize byte-identically to the pre-stage bas
     {
       label: "ramp-rect-median-corners",
       digests: {
-        win32: "e1e15c08c536f3129a5b978458b32ddb",
-        linux: "006fe268c21a280abcc2f7a11f25fdd2",
+        win32: "ee3d45c3b1373d063d20b52a2b61241e",
+        linux: "ee3d45c3b1373d063d20b52a2b61241e",
       },
       input: {
         pixels: ramp,
@@ -499,8 +506,8 @@ test("S21: existing input shapes serialize byte-identically to the pre-stage bas
     {
       label: "ramp-robust-plane-corners",
       digests: {
-        win32: "46038b4bf7a71786a199db26f0a19cc3",
-        linux: "7d38808c29aca3ea66b9afe9a85dec59",
+        win32: "4ce96692df9f165a80b2005b305c1267",
+        linux: "4ce96692df9f165a80b2005b305c1267",
       },
       input: {
         pixels: ramp,
@@ -513,8 +520,8 @@ test("S21: existing input shapes serialize byte-identically to the pre-stage bas
     {
       label: "calibrated-clean-alpha",
       digests: {
-        win32: "5ddf4d3044c19ba51d19d12818654de7",
-        linux: "519582ebf98d5b2184117eec4a362ff0",
+        win32: "20f018c0b4a42035f046ea58354319a2",
+        linux: "20f018c0b4a42035f046ea58354319a2",
       },
       input: {
         pixels: cleanPixels,

@@ -199,3 +199,114 @@
 .lg-foot-link:hover {
   color: #e7ecf4;
 }
+
+/* Phone layout: let the header wrap instead of overflowing. */
+@media (max-width: 767px) {
+  .lg-wrap {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .lg-nav {
+    flex-wrap: wrap;
+    gap: 10px 8px;
+  }
+
+  .lg-nav > .lg-spacer {
+    display: none;
+  }
+
+  .lg-nav > .lg-brand {
+    margin-right: auto;
+  }
+}
+
+.lg-toc {
+  margin: 18px 0 26px;
+  padding: 14px 18px;
+  border: 1px solid #1d2634;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.015);
+}
+
+.lg-toc ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.lg-toc > ul {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px 28px;
+}
+
+.lg-toc ul ul {
+  margin-top: 4px;
+  padding-left: 12px;
+  font-size: 13px;
+}
+
+.lg-toc a {
+  color: #9fc3ff;
+  text-decoration: none;
+  line-height: 1.6;
+}
+
+.lg-toc a:hover {
+  text-decoration: underline;
+}
+
+.lg-toc > ul > li > a {
+  font-weight: 600;
+  color: #e7ecf4;
+}
+
+@media (min-width: 768px) {
+  .lg-toc > ul {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.lg-sections .lg-part {
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #5CE1A0;
+  margin: 40px 0 6px;
+  padding-top: 18px;
+  border-top: 1px solid #1d2634;
+}
+
+.lg-sections > section:first-child > .lg-part {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.lg-sections h3 {
+  font-size: 19px;
+  font-weight: 600;
+  color: #e7ecf4;
+  margin: 22px 0 8px;
+}
+
+.lg-sections [id] {
+  scroll-margin-top: 16px;
+}
+
+@media (max-width: 767px) {
+  .lg-toc {
+    padding: 12px 14px;
+  }
+
+  .lg-toc a {
+    overflow-wrap: anywhere;
+  }
+}
+
+/* Guide chapters: sub-headings, numbered steps, paragraph rhythm. */
+.lg-body h4 { margin: 18px 0 6px; font-size: 15px; font-weight: 600; color: #e7ecf4; }
+.lg-body ol { margin: 10px 0 12px; padding-left: 22px; font: 400 14px "Space Grotesk", sans-serif; color: #c7cfdb; line-height: 1.8; }
+.lg-body li + li { margin-top: 4px; }
+.lg-body p { margin: 0 0 10px; }
+.lg-body code { overflow-wrap: anywhere; }

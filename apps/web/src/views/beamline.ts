@@ -1,6 +1,7 @@
 // Beamline tab — layout and bindings transcribed from the Claude Design source.
 
 import {
+  beamWidthBasisMeaning,
   divergenceHalfAngleRad,
   hermiteGaussianM2,
   laguerreGaussianM2,
@@ -11,20 +12,49 @@ import {
   type BeamlineComponent,
 } from "../../../../packages/api/src/index.ts";
 import type { Sim } from "../compute.ts";
-import { esc, fmtJ, fmtMm, fmtPerCm2, fmtW, sig } from "../format.ts";
+import { esc, fmtJ, fmtMm, fmtPerCm2, fmtW, sig, sigRaw, withUnit } from "../format.ts";
 import type { Strings } from "../i18n.ts";
 import { envelopeSvg, kindIcon, PALETTE, type PlotVals } from "../plot.ts";
 import { S } from "../store.ts";
 import { fieldCol, iconSvg, segBtn, toggle, unitInput, warningCard } from "./ui.ts";
+import { renderCausticProgress } from "./caustic.ts";
 import { PRESETS } from "../state.ts";
 
-function basisLabel(): string {
+/**
+ * 1C-G/4: while the measured envelope is propagating, the beamline shows the
+ * same progress block as the caustic tab — the propagation is started from
+ * here (every beamline edit reschedules it) and used to be invisible.
+ */
+function propagationProgress(T: Strings): string {
+  const progress = S.caustic.progress;
+  if (progress === null || progress.phase !== "propagate") return "";
+  return renderCausticProgress(T, progress, Date.now());
+}
+
+// [I4b] width-basis-label begin
+/**
+ * N-02: the caption of the width column.
+ *
+ * WHETHER an FWHM is a measured profile width or the width the beam would have
+ * under the Gaussian assumption is a statement about the BEAM, so packages/api
+ * answers it — the view only picks the caption that goes with the answer. It
+ * used to read `beam.kind` itself, which put one half of the rule in the
+ * interface and let it drift from the other half without anything noticing.
+ * The captions and their wording are unchanged; only the decision moved.
+ */
+export function basisLabel(T?: Strings): string {
   const b = S.widthBasis;
-  if (b === "fwhm_diameter") return "FWHM ⌀";
+  if (b === "fwhm_diameter") {
+    if (beamWidthBasisMeaning(b, S.project.beam) === "gaussian-equivalent") {
+      return T ? T.basisLabelFwhmGaussEquiv : "Gaußäquivalente FWHM ⌀";
+    }
+    return "FWHM ⌀";
+  }
   if (b === "d4sigma_diameter") return "D4σ ⌀";
   if (b === "rms_radius") return "rms";
   return "w 1/e²";
 }
+// [I4b] width-basis-label end
 
 function presetName(T: Strings, id: string): { name: string; desc: string } {
   if (id === "telescope") return { name: T.presetTele, desc: T.presetTeleDesc };
@@ -32,16 +62,22 @@ function presetName(T: Strings, id: string): { name: string; desc: string } {
   return { name: T.presetFocus, desc: T.presetFocusDesc };
 }
 
+/** Feeds an input field, so it stays machine-readable (`sigRaw`, not `sig`). */
+function srcField(value: number | undefined): string {
+  if (value === undefined || !Number.isFinite(value)) return "";
+  return sigRaw(value, 4);
+}
+
 function beamFields(T: Strings): string {
   const beam = S.project.beam;
   if (beam.kind === "gaussian") {
     return `
       <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
-        ${fieldCol(T.waistW0, unitInput("w0", String(beam.waistRadiusMm ?? ""), "mm"))}
-        ${fieldCol(T.waistPos, unitInput("z0", String(beam.waistPositionMm ?? ""), "mm"))}
+        ${fieldCol(T.waistW0, unitInput("w0", srcField(beam.waistRadiusMm), "mm"))}
+        ${fieldCol(T.waistPos, unitInput("z0", srcField(beam.waistPositionMm), "mm"))}
       </div>
       <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
-        ${fieldCol("M²", unitInput("m2", beam.m2 !== undefined ? String(beam.m2) : "", "", { placeholder: "1" }))}
+        ${fieldCol("M²", unitInput("m2", srcField(beam.m2), "", { placeholder: "1" }))}
         <div></div>
       </div>`;
   }
@@ -52,14 +88,14 @@ function beamFields(T: Strings): string {
         <label class="mf-lbl" style="color: ${PALETTE[0]}; text-align: center;">${esc(T.xAxis)}</label>
         <label class="mf-lbl" style="color: ${PALETTE[1]}; text-align: center;">${esc(T.yAxis)}</label>
         <label class="mf-lbl">w0 mm</label>
-        ${unitInput("wx", String(beam.waistRadiusXmm ?? ""), "", { small: true })}
-        ${unitInput("wy", String(beam.waistRadiusYmm ?? ""), "", { small: true })}
+        ${unitInput("wx", srcField(beam.waistRadiusXmm), "", { small: true })}
+        ${unitInput("wy", srcField(beam.waistRadiusYmm), "", { small: true })}
         <label class="mf-lbl">z0 mm</label>
-        ${unitInput("zx", String(beam.waistPositionXmm ?? ""), "", { small: true })}
-        ${unitInput("zy", String(beam.waistPositionYmm ?? ""), "", { small: true })}
+        ${unitInput("zx", srcField(beam.waistPositionXmm), "", { small: true })}
+        ${unitInput("zy", srcField(beam.waistPositionYmm), "", { small: true })}
         <label class="mf-lbl">M²</label>
-        ${unitInput("m2x", beam.m2x !== undefined ? String(beam.m2x) : "", "", { small: true, placeholder: "1" })}
-        ${unitInput("m2y", beam.m2y !== undefined ? String(beam.m2y) : "", "", { small: true, placeholder: "1" })}
+        ${unitInput("m2x", srcField(beam.m2x), "", { small: true, placeholder: "1" })}
+        ${unitInput("m2y", srcField(beam.m2y), "", { small: true, placeholder: "1" })}
       </div>`;
   }
   return `
@@ -68,14 +104,14 @@ function beamFields(T: Strings): string {
       <label class="mf-lbl" style="color: ${PALETTE[0]}; text-align: center;">${esc(T.xAxis)}</label>
       <label class="mf-lbl" style="color: ${PALETTE[1]}; text-align: center;">${esc(T.yAxis)}</label>
       <label class="mf-lbl">D4σ mm</label>
-      ${unitInput("d4x", String(beam.d4SigmaDiameterXmm ?? ""), "", { small: true })}
-      ${unitInput("d4y", beam.d4SigmaDiameterYmm !== undefined ? String(beam.d4SigmaDiameterYmm) : "", "", { small: true, placeholder: "= x" })}
+      ${unitInput("d4x", srcField(beam.d4SigmaDiameterXmm), "", { small: true })}
+      ${unitInput("d4y", srcField(beam.d4SigmaDiameterYmm), "", { small: true, placeholder: "= x" })}
       <label class="mf-lbl">z0 mm</label>
-      ${unitInput("mzx", String(beam.waistPositionXmm ?? ""), "", { small: true })}
-      ${unitInput("mzy", beam.waistPositionYmm !== undefined ? String(beam.waistPositionYmm) : "", "", { small: true, placeholder: "= x" })}
+      ${unitInput("mzx", srcField(beam.waistPositionXmm), "", { small: true })}
+      ${unitInput("mzy", srcField(beam.waistPositionYmm), "", { small: true, placeholder: "= x" })}
       <label class="mf-lbl">M²</label>
-      ${unitInput("mm2x", String(beam.m2x ?? ""), "", { small: true })}
-      ${unitInput("mm2y", beam.m2y !== undefined ? String(beam.m2y) : "", "", { small: true, placeholder: "= x" })}
+      ${unitInput("mm2x", srcField(beam.m2x), "", { small: true })}
+      ${unitInput("mm2y", srcField(beam.m2y), "", { small: true, placeholder: "= x" })}
     </div>
     <div class="mf-note">${esc(T.momentNote)}</div>`;
 }
@@ -85,10 +121,10 @@ function modeHelperM2Text(T: Strings): string {
   try {
     if (h.type === "HG") {
       const r = hermiteGaussianM2({ kind: "HG", m: Number(h.p1), n: Number(h.p2), waistRadiusMm: 1 });
-      return `M²x ${r.m2x} · M²y ${r.m2y}`;
+      return `M²x ${sig(r.m2x, 4)} · M²y ${sig(r.m2y, 4)}`;
     }
     const r = laguerreGaussianM2({ kind: "LG", p: Number(h.p1), l: Number(h.p2), waistRadiusMm: 1 });
-    return `M² ${r} (both axes)`;
+    return `M² ${sig(r, 4)} ${T.bothAxesWord}`;
   } catch {
     return T.invalidOrder;
   }
@@ -126,7 +162,7 @@ function pulsePanel(T: Strings): string {
         <label class="mf-lbl">${esc(T.durFwhm)}</label>
         <div style="display: flex; gap: 4px;">
           <input data-k="pd" data-blur="1" class="mf-input" style="flex: 1; min-width: 0; width: auto;" value="${esc(
-            S.drafts.pd !== undefined ? S.drafts.pd : sig(s.pulseDraft.durationFwhmS / durUnitFactor, 5),
+            S.drafts.pd !== undefined ? S.drafts.pd : sigRaw(s.pulseDraft.durationFwhmS / durUnitFactor, 5),
           )}" spellcheck="false" autocomplete="off">
           <select data-k="pdu" class="mf-select" style="width: auto; padding: 0 20px 0 6px; font-size: 11px; color: #97A1B2;">
             <option value="fs"${s.pulseDurUnit === "fs" ? " selected" : ""}>fs</option>
@@ -215,7 +251,7 @@ function leftPanel(T: Strings): string {
       <label class="mf-sec-title">${esc(T.widthBasis)}</label>
       <select data-k="wb" class="mf-select">
         <option value="one_over_e2_radius"${S.widthBasis === "one_over_e2_radius" ? " selected" : ""}>${esc(T.b1e2)}</option>
-        <option value="fwhm_diameter"${S.widthBasis === "fwhm_diameter" ? " selected" : ""}>${esc(T.bFwhm)}</option>
+        <option value="fwhm_diameter"${S.widthBasis === "fwhm_diameter" ? " selected" : ""}>${esc(S.project.beam.kind === "moment" ? T.bFwhmGaussEquiv : T.bFwhm)}</option>
         <option value="d4sigma_diameter"${S.widthBasis === "d4sigma_diameter" ? " selected" : ""}>${esc(T.bD4)}</option>
         <option value="rms_radius"${S.widthBasis === "rms_radius" ? " selected" : ""}>${esc(T.bRms)}</option>
       </select>
@@ -227,11 +263,8 @@ function leftPanel(T: Strings): string {
   </div>`;
 }
 
-function selEditor(T: Strings, sim: Sim): string {
-  const sel = S.project.beamline.find((c) => c.id === S.selId);
-  if (!sel) return "";
-  const selRes = sim.canonical?.components.find((r) => r.componentId === sel.id) ?? null;
-  const kindLabels: Record<BeamlineComponent["kind"], string> = {
+export function componentKindLabel(T: Strings, kind: BeamlineComponent["kind"]): string {
+  const kindLabels: Partial<Record<BeamlineComponent["kind"], string>> = {
     "free-space": T.kindFree,
     "thin-lens": T.kindThin,
     "cylindrical-lens": T.kindCyl,
@@ -240,9 +273,16 @@ function selEditor(T: Strings, sim: Sim): string {
     aperture: T.kindAperture,
     "surface-stack": T.surfaceStack,
   };
+  return kindLabels[kind] ?? kind;
+}
+
+function selEditor(T: Strings, sim: Sim): string {
+  const sel = S.project.beamline.find((c) => c.id === S.selId);
+  if (!sel) return "";
+  const selRes = sim.canonical?.components.find((r) => r.componentId === sel.id) ?? null;
   const fields: string[] = [];
   if (sel.kind !== "free-space") {
-    fields.push(fieldCol(T.positionZ, unitInput("sp", selRes ? sig(selRes.startZmm, 6) : "", "", { small: true }), "#5CE1A0"));
+    fields.push(fieldCol(T.positionZ, unitInput("sp", selRes ? sigRaw(selRes.startZmm, 6) : "", "", { small: true }), "#5CE1A0"));
   }
   if (sel.kind === "free-space") fields.push(fieldCol(T.lengthMm, unitInput("sl", String(sel.lengthMm), "", { small: true })));
   if (sel.kind === "thin-lens" || sel.kind === "cylindrical-lens") {
@@ -278,7 +318,7 @@ function selEditor(T: Strings, sim: Sim): string {
   return `
     <div class="sel-editor">
       <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 12px;">
-        <span style="font: 600 10px 'IBM Plex Mono'; letter-spacing: 0.1em; color: #5C6675;">${esc(kindLabels[sel.kind])}</span>
+        <span style="font: 600 10px 'IBM Plex Mono'; letter-spacing: 0.1em; color: #5C6675;">${esc(componentKindLabel(T, sel.kind))}</span>
         <input data-k="sid" class="mf-input" style="width: 130px; padding: 5px 8px; font: 600 12px 'IBM Plex Mono';" value="${esc(sel.id)}" spellcheck="false" autocomplete="off">
         <div style="flex: 1;"></div>
         <button data-act="move-left" title="Move earlier" class="btn-ghost" style="font: 500 12px 'IBM Plex Mono'; padding: 4px 9px;">←</button>
@@ -341,6 +381,7 @@ function centerPanel(T: Strings, sim: Sim, plot: PlotVals): string {
         <div style="flex: 1;"></div>
         <div id="hover-text" style="font: 500 11px 'IBM Plex Mono'; color: #97A1B2; min-height: 15px;"></div>
       </div>
+      ${propagationProgress(T)}
       ${
         simOk
           ? envelopeSvg(plot, { interactive: true })
@@ -354,7 +395,7 @@ function centerPanel(T: Strings, sim: Sim, plot: PlotVals): string {
     <div class="mf-card">
       <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 10px;">
         <div class="mf-card-title">${esc(T.beamlineTitle)}</div>
-        <div style="font: 500 10.5px 'IBM Plex Mono'; color: #5C6675;">${S.project.beamline.length} ${esc(T.compsWord)} · ${esc(sig(totalLen, 4))} mm</div>
+        <div style="font: 500 10.5px 'IBM Plex Mono'; color: #5C6675;">${S.project.beamline.length} ${esc(T.compsWord)} · ${esc(withUnit(sig(totalLen, 4), "mm"))}</div>
         <div style="flex: 1;"></div>
         <div style="display: flex; gap: 4px; flex-wrap: wrap;">
           <button data-act="add-free" class="btn-dashed">${esc(T.addFree)}</button>
@@ -366,7 +407,7 @@ function centerPanel(T: Strings, sim: Sim, plot: PlotVals): string {
         </div>
       </div>
 
-      <div style="display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px;">
+      <div class="beamline-chip-strip" style="display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px;">
         <div style="display: flex; align-items: center; gap: 6px; flex: none; border: 1px solid #232E3C; border-radius: 8px; padding: 8px 10px; background: linear-gradient(180deg, #111721 0%, #0C1117 100%); box-shadow: inset 0 1px 0 rgba(255,255,255,0.04), 0 3px 8px -4px rgba(0,0,0,0.6);">
           <svg width="16" height="16" viewBox="0 0 16 16"><path d="M2 8 C 6 8, 6 5, 8 5 C 10 5, 10 8, 14 8 M2 8 C 6 8, 6 11, 8 11 C 10 11, 10 8, 14 8" stroke="#5CE1A0" stroke-width="1.2" fill="none"></path></svg>
           <div style="font: 500 11px 'IBM Plex Mono'; color: #8B94A3;">${esc(T.source)}</div>
@@ -414,7 +455,7 @@ function centerPanel(T: Strings, sim: Sim, plot: PlotVals): string {
   </div>`;
 }
 
-function rightPanel(T: Strings, sim: Sim): string {
+function rightPanel(T: Strings, sim: Sim, aperturePanel: string): string {
   const canonical = sim.canonical;
   const beam = S.project.beam;
   const pulse = canonical?.pulse;
@@ -432,10 +473,10 @@ function rightPanel(T: Strings, sim: Sim): string {
         <div style="display: flex; align-items: baseline; gap: 8px; margin-bottom: 8px;">
           <span style="font: 600 10px 'IBM Plex Mono'; letter-spacing: 0.06em; color: #0A0D12; background: ${chipBg}; border-radius: 4px; padding: 2px 6px;">${w.axis}</span>
           <span style="font: 600 17px 'IBM Plex Mono'; color: #E7ECF4;">${esc(fmtMm(oneOverE2RadiusToBasisValueMm(w.radiusMm, S.widthBasis)))}</span>
-          <span style="font: 400 10.5px 'IBM Plex Mono'; color: #5C6675;">${esc(basisLabel())}</span>
+          <span style="font: 400 10.5px 'IBM Plex Mono'; color: #5C6675;">${esc(basisLabel(T))}</span>
         </div>
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px;">
-          <div class="kv-line"><span class="k">${esc(T.zWaist)}</span><span class="v">${esc(sig(w.zMm, 4))} mm</span></div>
+          <div class="kv-line"><span class="k">${esc(T.zWaist)}</span><span class="v">${esc(withUnit(sig(w.zMm, 4), "mm"))}</span></div>
           <div class="kv-line"><span class="k">z_R</span><span class="v">${esc(fmtMm(w.rayleighRangeMm))}</span></div>
           <div class="kv-line"><span class="k">${esc(T.thetaHalf)}</span><span class="v">${esc(theta)} mrad</span></div>
           <div class="kv-line"><span class="k">M²</span><span class="v">${esc(sig(w.m2))}</span></div>
@@ -481,7 +522,7 @@ function rightPanel(T: Strings, sim: Sim): string {
       <div class="mini-row">
         <div style="display: flex; align-items: center; gap: 8px;">
           <span style="font: 600 11.5px 'IBM Plex Mono'; color: #E7ECF4;">${esc(c.componentId)}</span>
-          <span style="font: 400 10px 'IBM Plex Mono'; color: #5C6675;">${esc(c.kind)}</span>
+          <span style="font: 400 10px 'IBM Plex Mono'; color: #5C6675;">${esc(componentKindLabel(T, c.kind as BeamlineComponent["kind"]))}</span>
           <div style="flex: 1;"></div>
           <span style="font: 400 10.5px 'IBM Plex Mono'; color: #97A1B2;">${
             c.startZmm === c.endZmm ? `z ${sig(c.startZmm, 4)}` : `z ${sig(c.startZmm, 4)} → ${sig(c.endZmm, 4)}`
@@ -492,7 +533,7 @@ function rightPanel(T: Strings, sim: Sim): string {
           m !== undefined
             ? `<div style="display: flex; align-items: center; gap: 6px; margin-top: 5px;">
                 <span style="font: 400 10px 'IBM Plex Mono'; color: #5C6675;">${esc(T.apMargin)}</span>
-                <span style="font: 600 10.5px 'IBM Plex Mono'; border-radius: 4px; padding: 1px 6px; color: ${m < 1.5 ? "#0A0D12" : "#97A1B2"}; background: ${m < 1.5 ? "#F2B33D" : "#1A222D"};">${m.toFixed(2)}×</span>
+                <span style="font: 600 10.5px 'IBM Plex Mono'; border-radius: 4px; padding: 1px 6px; color: ${m < 1.5 ? "#0A0D12" : "#97A1B2"}; background: ${m < 1.5 ? "#F2B33D" : "#1A222D"};">${esc(withUnit(sig(m, 3), ""))}×</span>
               </div>`
             : ""
         }
@@ -531,7 +572,7 @@ function rightPanel(T: Strings, sim: Sim): string {
                 .map((w) =>
                   warningCard(
                     w,
-                    ["componentId" in w ? (w as { componentId?: string }).componentId : undefined, "zMm" in w && (w as { zMm?: number }).zMm !== undefined ? `z ${sig((w as { zMm?: number }).zMm, 4)}mm` : undefined]
+                    ["componentId" in w ? (w as { componentId?: string }).componentId : undefined, "zMm" in w && (w as { zMm?: number }).zMm !== undefined ? `z ${withUnit(sig((w as { zMm?: number }).zMm, 4), "mm")}` : undefined]
                       .filter(Boolean)
                       .join(" · "),
                     undefined,
@@ -547,15 +588,23 @@ function rightPanel(T: Strings, sim: Sim): string {
       <div class="mf-card-title" style="margin-bottom: 10px;">${esc(T.components)}</div>
       <div style="display: flex; flex-direction: column; gap: 6px;">${compTable}</div>
     </div>
+    ${aperturePanel}
     <div class="mf-note-faint">${esc(T.fastNote)}</div>
   </div>`;
 }
 
-export function renderBeamlineTab(T: Strings, sim: Sim, plot: PlotVals): string {
+/**
+ * 1C-G/1: `aperturePanel` is the aperture-plane card
+ * (views/caustic.ts renderAperturePlanesTable) and lands INSIDE the results
+ * column, next to the other result cards. It used to be appended after the
+ * whole workspace, which made it a second flex item of the fixed-height shell
+ * and squeezed the three columns and the envelope plot.
+ */
+export function renderBeamlineTab(T: Strings, sim: Sim, plot: PlotVals, aperturePanel = ""): string {
   return `
   <div class="wb-workspace">
     ${leftPanel(T)}
     ${centerPanel(T, sim, plot)}
-    ${rightPanel(T, sim)}
+    ${rightPanel(T, sim, aperturePanel)}
   </div>`;
 }

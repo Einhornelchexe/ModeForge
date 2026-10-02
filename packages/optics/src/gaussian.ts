@@ -1,4 +1,4 @@
-import { PI, assertPositive, umToMm } from "../../core/src/index.ts";
+import { PI, assertPositive, dmath, umToMm } from "../../core/src/index.ts";
 import type { AbcdMatrix } from "./matrix.ts";
 
 export type Complex = {
@@ -53,13 +53,24 @@ export function inverseComplex(q: Complex): Complex {
   return divideComplex(complex(1, 0), q);
 }
 
-export function radiusFromQ(q: Complex, wavelengthUm: number, m2 = 1): number {
+// w^2 = -M^2 * lambda_0 / (pi * n * Im(1/q)).
+//
+// In the real-angle convention of this package the q parameter inside a medium
+// carries the LOCAL wavelength lambda_0 / n, so the radius may only be read
+// with the refractive index of the medium the plane sits in. Every historical
+// caller reads radii at component boundaries, which are in air, and therefore
+// passes no index: the n = 1 branch evaluates EXACTLY the expression this
+// function has always evaluated (no reordered arithmetic), so those results
+// stay bit-identical.
+export function radiusFromQ(q: Complex, wavelengthUm: number, m2 = 1, refractiveIndex = 1): number {
   const inv = inverseComplex(q);
   const lambdaEffMm = m2 * umToMm(wavelengthUm);
   if (inv.im >= 0) {
     throw new RangeError("q parameter does not encode a physical Gaussian beam radius");
   }
-  return Math.sqrt(-lambdaEffMm / (PI * inv.im));
+  if (refractiveIndex === 1) return dmath.sqrt(-lambdaEffMm / (PI * inv.im));
+  assertPositive(refractiveIndex, "refractiveIndex");
+  return dmath.sqrt(-lambdaEffMm / (PI * refractiveIndex * inv.im));
 }
 
 export function gaussianRadiusAtZ(
@@ -69,12 +80,13 @@ export function gaussianRadiusAtZ(
   m2 = 1,
 ): number {
   const zR = rayleighRangeMm(waistRadiusMm, wavelengthUm, m2);
-  return waistRadiusMm * Math.sqrt(1 + (zFromWaistMm / zR) ** 2);
+  const zRatio = zFromWaistMm / zR;
+  return waistRadiusMm * dmath.sqrt(1 + zRatio * zRatio);
 }
 
 export function waistFromQ(q: Complex, wavelengthUm: number, m2 = 1): { waistRadiusMm: number; waistOffsetMm: number; rayleighRangeMm: number } {
   const waistOffsetMm = -q.re;
   const zR = q.im;
-  const waistRadiusMm = Math.sqrt((m2 * umToMm(wavelengthUm) * zR) / PI);
+  const waistRadiusMm = dmath.sqrt((m2 * umToMm(wavelengthUm) * zR) / PI);
   return { waistRadiusMm, waistOffsetMm, rayleighRangeMm: zR };
 }

@@ -1,7 +1,7 @@
 {
   "name": "@modeforge/api",
   "version": "0.0.0",
-  "license": "MIT",
+  "license": "SEE LICENSE IN LICENSING.md",
   "type": "module",
   "private": true,
   "exports": {

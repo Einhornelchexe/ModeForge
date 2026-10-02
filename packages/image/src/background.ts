@@ -1,3 +1,4 @@
+import { dmath } from "../../core/src/index.ts";
 import type { ImageDtype, ImagePixelArray } from "./contracts.ts";
 import {
   AUTO_BACKGROUND_CORNER_FRACTION,
@@ -101,6 +102,15 @@ export type BackgroundConfig =
   | { method: "dark-frame"; darkPixels: ImagePixelArray | number[]; darkWidth: number; darkHeight: number; darkDtype: ImageDtype }
   | { method: "rect-median"; rects: BackgroundRect[] }
   | { method: "robust-plane"; rects: BackgroundRect[] };
+
+export type BackgroundRefitMethod =
+  | { method: "none" }
+  | { method: "rect-median"; rects: BackgroundRect[] }
+  | { method: "robust-plane"; rects: BackgroundRect[] };
+
+export type BackgroundRefitResult =
+  | { ok: true; corrected: Float64Array }
+  | { ok: false; reason: "reference-missing" | "reference-singular" | "insufficient-reference-samples" };
 
 export type BackgroundResult = {
   corrected: Float64Array;
@@ -434,7 +444,7 @@ function populationStats(values: number[]): { mean: number; std: number } {
     const deviation = value - mean;
     sumSquares += deviation * deviation;
   }
-  return { mean, std: values.length === 0 ? 0 : Math.sqrt(sumSquares / values.length) };
+  return { mean, std: values.length === 0 ? 0 : dmath.sqrt(sumSquares / values.length) };
 }
 
 // Greatest common divisor of two non-negative integers; used to keep the
@@ -450,10 +460,11 @@ function gcd(a: number, b: number): number {
   return left;
 }
 
-function minMax(values: number[]): { min: number; max: number } {
+function minMax(values: ArrayLike<number>): { min: number; max: number } {
   let min = Infinity;
   let max = -Infinity;
-  for (const value of values) {
+  for (let i = 0; i < values.length; i += 1) {
+    const value = values[i];
     if (value < min) min = value;
     if (value > max) max = value;
   }
@@ -557,6 +568,39 @@ function withPlaneScaleCorrection(estimate: BackgroundNoiseEstimate): Background
   return { ...estimate, sigmaCounts: estimate.sigmaCounts * correction, scaleCorrection: correction };
 }
 
+// The stride of the deterministic subsample of a reference above the
+// exact-statistics cap. The stride is grown until it is coprime with BOTH the
+// image width and the row period of the collected sample list: a stride
+// sharing a factor with either period hits the same columns in every sampled
+// row, so column-fixed-pattern noise (a periodic readout pattern) is aliased
+// out of the sample and the reported sigma collapses to 0. A stride coprime
+// with both keeps the sample phase drifting across rows. Growing the stride
+// only lowers the sampled count floor((n-1)/stride)+1, so it stays under the
+// cap.
+function referenceSubsampleStride(count: number, rects: BackgroundRect[], imageWidth: number): number {
+  // The sample list is rect-row-major, so a stride sharing a factor with the
+  // ROW PERIOD repeats the same columns in every sampled row just as surely
+  // as a stride sharing a factor with the image width does. The period is
+  // the rect width on the single-rect fast path (collectRectValues visits the
+  // rect row-major directly) and the occupancy bounding-box width for the
+  // multi-rect union path (the same order collectRectValues walks).
+  let rowPeriodPx: number;
+  if (rects.length === 1) {
+    rowPeriodPx = rects[0].width;
+  } else {
+    let periodMinX = Infinity;
+    let periodMaxX = -Infinity;
+    for (const rect of rects) {
+      if (rect.x0 < periodMinX) periodMinX = rect.x0;
+      if (rect.x0 + rect.width - 1 > periodMaxX) periodMaxX = rect.x0 + rect.width - 1;
+    }
+    rowPeriodPx = periodMaxX - periodMinX + 1;
+  }
+  let stride = Math.ceil(count / ROBUST_STATS_MAX_EXACT);
+  while (gcd(stride, rowPeriodPx) !== 1 || gcd(stride, imageWidth) !== 1) stride += 1;
+  return stride;
+}
+
 export function estimateBackgroundNoise(image: BackgroundImage, rects: BackgroundRect[]): BackgroundNoiseEstimate {
   validateImage(image);
   validateRects(image, rects);
@@ -565,35 +609,10 @@ export function estimateBackgroundNoise(image: BackgroundImage, rects: Backgroun
     throw new RangeError("background rectangles contain no finite pixel values");
   }
   // Deterministic stride subsample above the documented exact-statistics cap;
-  // sampleCount then reports the subsampled count actually used. The stride is
-  // grown until it is coprime with BOTH the image width and the row period of
-  // the collected sample list (see below): a stride sharing a factor with
-  // either period hits the same columns in every sampled row, so
-  // column-fixed-pattern noise (a periodic readout pattern) is aliased out of
-  // the sample and the reported sigma collapses to 0. A stride coprime with
-  // both keeps the sample phase drifting across rows. Growing the stride only
-  // lowers the sampled count floor((n-1)/stride)+1, so it stays under the cap.
+  // sampleCount then reports the subsampled count actually used. The stride
+  // rule is referenceSubsampleStride (shared with the null-model refit).
   if (values.length > ROBUST_STATS_MAX_EXACT) {
-    // The sample list is rect-row-major, so a stride sharing a factor with the
-    // ROW PERIOD repeats the same columns in every sampled row just as surely
-    // as a stride sharing a factor with the image width does. The period is
-    // the rect width on the single-rect fast path (collectRectValues visits the
-    // rect row-major directly) and the occupancy bounding-box width for the
-    // multi-rect union path (the same order collectRectValues walks).
-    let rowPeriodPx: number;
-    if (rects.length === 1) {
-      rowPeriodPx = rects[0].width;
-    } else {
-      let periodMinX = Infinity;
-      let periodMaxX = -Infinity;
-      for (const rect of rects) {
-        if (rect.x0 < periodMinX) periodMinX = rect.x0;
-        if (rect.x0 + rect.width - 1 > periodMaxX) periodMaxX = rect.x0 + rect.width - 1;
-      }
-      rowPeriodPx = periodMaxX - periodMinX + 1;
-    }
-    let stride = Math.ceil(values.length / ROBUST_STATS_MAX_EXACT);
-    while (gcd(stride, rowPeriodPx) !== 1 || gcd(stride, image.width) !== 1) stride += 1;
+    const stride = referenceSubsampleStride(values.length, rects, image.width);
     const subsampled: number[] = [];
     for (let i = 0; i < values.length; i += stride) subsampled.push(values[i]);
     values = subsampled;
@@ -602,10 +621,10 @@ export function estimateBackgroundNoise(image: BackgroundImage, rects: Backgroun
 }
 
 function solveWeightedPlane(
-  X: number[],
-  Y: number[],
-  values: number[],
-  weights: number[],
+  X: Float64Array,
+  Y: Float64Array,
+  values: Float64Array,
+  weights: Float64Array,
   singularMessage: string,
 ): { b0: number; bx: number; by: number } {
   const n = values.length;
@@ -653,6 +672,82 @@ function solveWeightedPlane(
   return { b0, bx, by };
 }
 
+// Selection-based medians for the plane IRLS. The plane fit takes two medians
+// per iteration; sorting 60 000 reference residuals twice per iteration made a
+// null-model refit (64 realizations, two null families) several seconds long.
+// A selection returns exactly the same order statistic as the sorted array
+// (and the even-count median the same (lower + upper) / 2), so every fitted
+// number is unchanged; only the cost drops from O(n log n) to O(n). Inputs are
+// finite here (the samples are finite reference pixels and their residuals).
+function selectKthInPlace(a: Float64Array, n: number, k: number): number {
+  let lo = 0;
+  let hi = n - 1;
+  while (lo < hi) {
+    const mid = (lo + hi) >>> 1;
+    let t: number;
+    if (a[mid] < a[lo]) {
+      t = a[lo];
+      a[lo] = a[mid];
+      a[mid] = t;
+    }
+    if (a[hi] < a[lo]) {
+      t = a[lo];
+      a[lo] = a[hi];
+      a[hi] = t;
+    }
+    if (a[hi] < a[mid]) {
+      t = a[mid];
+      a[mid] = a[hi];
+      a[hi] = t;
+    }
+    const pivot = a[mid];
+    let i = lo;
+    let j = hi;
+    while (i <= j) {
+      while (a[i] < pivot) i += 1;
+      while (a[j] > pivot) j -= 1;
+      if (i <= j) {
+        t = a[i];
+        a[i] = a[j];
+        a[j] = t;
+        i += 1;
+        j -= 1;
+      }
+    }
+    if (k <= j) hi = j;
+    else if (k >= i) lo = i;
+    else return a[k];
+  }
+  return a[k];
+}
+
+// Median of the first n entries of `a` (reordered in place): the same value
+// medianOfSorted returns for the sorted copy.
+function medianOfValuesInPlace(a: Float64Array, n: number): number {
+  if (n === 0) return 0;
+  const mid = Math.floor(n / 2);
+  const upper = selectKthInPlace(a, n, mid);
+  if (n % 2 === 1) return upper;
+  // After the selection every entry left of `mid` is <= a[mid].
+  let lower = -Infinity;
+  for (let i = 0; i < mid; i += 1) if (a[i] > lower) lower = a[i];
+  return (lower + upper) / 2;
+}
+
+// The type-7 quantile of quantileOfSorted, by selection: the order statistic i
+// and its successor (the minimum of everything right of it after the selection).
+function quantileByselection(a: Float64Array, p: number): number {
+  const n = a.length;
+  if (n === 0) return 0;
+  const h = p * (n - 1);
+  const i = Math.floor(h);
+  const lower = selectKthInPlace(a, n, i);
+  if (i + 1 > n - 1) return lower;
+  let upper = Infinity;
+  for (let j = i + 1; j < n; j += 1) if (a[j] < upper) upper = a[j];
+  return lower + (h - i) * (upper - lower);
+}
+
 type PlaneFitOutcome =
   // S20 stage E: the geometry was fittable but the reference is too small for
   // the model to mean anything; the caller degrades the method to "none".
@@ -666,34 +761,47 @@ type PlaneFitOutcome =
       noise: BackgroundNoiseEstimate;
     };
 
-function fitRobustPlane(image: BackgroundImage, rects: BackgroundRect[]): PlaneFitOutcome {
-  validateImage(image);
-  validateRects(image, rects);
-  const samples = collectRectSamples(image, rects);
-  const n = samples.length;
+// The value-independent part of a robust-plane fit: the reference geometry
+// after the guards. It depends on WHERE the reference pixels are and not on
+// what they hold, so a null model that refits 64 noise realizations on one
+// reference builds it once.
+type PlaneGeometry = {
+  n: number;
+  X: Float64Array;
+  Y: Float64Array;
+  xMean: number;
+  yMean: number;
+  xExtent: number;
+  yExtent: number;
+};
+
+function preparePlaneGeometry(xs: ArrayLike<number>, ys: ArrayLike<number>): PlaneGeometry {
+  const n = xs.length;
   if (n < 3) {
     throw new RangeError("degenerate background geometry: robust-plane needs at least 3 finite samples");
   }
-  const xs: number[] = [];
-  const ys: number[] = [];
-  const values: number[] = [];
-  for (const sample of samples) {
-    xs.push(sample.x);
-    ys.push(sample.y);
-    values.push(sample.value);
-  }
-  const distinctX = new Set(xs).size;
-  const distinctY = new Set(ys).size;
+  const distinctX = new Set(Array.from(xs)).size;
+  const distinctY = new Set(Array.from(ys)).size;
   if (distinctX < 2 || distinctY < 2) {
     throw new RangeError(
       "degenerate background geometry: finite rect pixels must cover at least 2 distinct x and at least 2 distinct y coordinates",
     );
   }
 
-  const xMean = xs.reduce((sum, v) => sum + v, 0) / n;
-  const yMean = ys.reduce((sum, v) => sum + v, 0) / n;
-  const X = xs.map((v) => v - xMean);
-  const Y = ys.map((v) => v - yMean);
+  let sumX = 0;
+  let sumY = 0;
+  for (let i = 0; i < n; i += 1) {
+    sumX += xs[i];
+    sumY += ys[i];
+  }
+  const xMean = sumX / n;
+  const yMean = sumY / n;
+  const X = new Float64Array(n);
+  const Y = new Float64Array(n);
+  for (let i = 0; i < n; i += 1) {
+    X[i] = xs[i] - xMean;
+    Y[i] = ys[i] - yMean;
+  }
 
   // OLS leverage guard: h_i = 1/n + [xc_i, yc_i] * M^-1 * [xc_i, yc_i]^T with
   // M = [[sxx, sxy], [sxy, syy]] over the UNWEIGHTED centred coordinates. This
@@ -726,25 +834,30 @@ function fitRobustPlane(image: BackgroundImage, rects: BackgroundRect[]): PlaneF
     }
   }
 
-  // S20 stage E (R-47): the minimum-sample rule sits AFTER the geometry
-  // guards, so a genuinely unfittable layout still reports itself as such -
-  // a three-sample exactly-determined fit, a column plus one off-axis pixel
-  // and a single-column reference all keep throwing - while a fittable but
-  // statistically empty reference (the 2x2 block, leverage 0.75 everywhere)
-  // degrades quietly to the uncorrected image plus a noise-scale notice.
-  if (n < BACKGROUND_MIN_REFERENCE_SAMPLES) {
-    return { degraded: true, sampleCount: n, values };
-  }
-
-  const { min: minValue, max: maxValue } = minMax(values);
-  const dataSpan = maxValue - minValue;
   const { min: minX, max: maxX } = minMax(xs);
   const { min: minY, max: maxY } = minMax(ys);
-  const xExtent = maxX - minX;
-  const yExtent = maxY - minY;
+  return { n, X, Y, xMean, yMean, xExtent: maxX - minX, yExtent: maxY - minY };
+}
+
+type PlaneIrlsResult = {
+  b0: number;
+  bx: number;
+  by: number;
+  iterations: number;
+  converged: boolean;
+  huberDeltaCounts: number;
+};
+
+// The IRLS Huber fit of one value vector on a prepared geometry. Shared by the
+// observation path (fitRobustPlane) and the null-model refit
+// (planBackgroundRefit), so both run literally the same arithmetic.
+function fitPlaneValues(geometry: PlaneGeometry, values: Float64Array, dtype: ImageDtype): PlaneIrlsResult {
+  const { n, X, Y } = geometry;
+  const { min: minValue, max: maxValue } = minMax(values);
+  const dataSpan = maxValue - minValue;
   const scaleB0 = Math.max(dataSpan, 1);
-  const scaleBx = Math.max(dataSpan / xExtent, 1e-12);
-  const scaleBy = Math.max(dataSpan / yExtent, 1e-12);
+  const scaleBx = Math.max(dataSpan / geometry.xExtent, 1e-12);
+  const scaleBy = Math.max(dataSpan / geometry.yExtent, 1e-12);
 
   // IRLS residual-scale anchor: 0.5 counts for integer dtypes (unchanged) and
   // FLOAT_ANCHOR_FACTOR * (IQR + |median|) of the fit values for float32, so
@@ -764,13 +877,16 @@ function fitRobustPlane(image: BackgroundImage, rects: BackgroundRect[]): PlaneF
   // every sample is exactly 0 the anchor is 0 and the 0 <= 0 residual check
   // exits on the first iteration.
   let anchorFloor = INTEGER_FLOOR_COUNTS;
-  if (image.dtype === "float32") {
-    const sortedValues = sortedCopy(values);
-    const valueIqr = quantileOfSorted(sortedValues, 0.75) - quantileOfSorted(sortedValues, 0.25);
-    const valueLevelAnchor = FLOAT_ANCHOR_FACTOR * (valueIqr + Math.abs(medianOfSorted(sortedValues)));
+  if (dtype === "float32") {
+    // Order statistics by selection on one scratch copy (no full sort per fit).
+    const scratchValues = Float64Array.from(values);
+    const valueIqr =
+      quantileByselection(scratchValues, 0.75) - quantileByselection(scratchValues, 0.25);
+    const valueLevelAnchor =
+      FLOAT_ANCHOR_FACTOR * (valueIqr + Math.abs(medianOfValuesInPlace(scratchValues, scratchValues.length)));
     let smallestPositiveMagnitude = Infinity;
-    for (const sample of values) {
-      const magnitude = Math.abs(sample);
+    for (let i = 0; i < n; i += 1) {
+      const magnitude = Math.abs(values[i]);
       if (magnitude > 0 && magnitude < smallestPositiveMagnitude) smallestPositiveMagnitude = magnitude;
     }
     const magnitudeAnchor = Number.isFinite(smallestPositiveMagnitude)
@@ -784,25 +900,33 @@ function fitRobustPlane(image: BackgroundImage, rects: BackgroundRect[]): PlaneF
     X,
     Y,
     values,
-    new Array<number>(n).fill(1),
+    new Float64Array(n).fill(1),
     "degenerate background geometry: normal equations are singular",
   );
 
+  const residuals = new Float64Array(n);
+  const work = new Float64Array(n);
+  const weights = new Float64Array(n);
   let iterations = 0;
   let converged = false;
   let huberDeltaCounts = 0;
   for (let iter = 1; iter <= MAX_IRLS_ITERATIONS; iter += 1) {
-    const residuals: number[] = new Array(n);
+    const paramB0 = params.b0;
+    const paramBx = params.bx;
+    const paramBy = params.by;
+    let minResidual = Infinity;
+    let maxResidual = -Infinity;
     for (let i = 0; i < n; i += 1) {
-      residuals[i] = values[i] - (params.b0 + params.bx * X[i] + params.by * Y[i]);
+      const residual = values[i] - (paramB0 + paramBx * X[i] + paramBy * Y[i]);
+      residuals[i] = residual;
+      work[i] = residual;
+      if (residual < minResidual) minResidual = residual;
+      if (residual > maxResidual) maxResidual = residual;
     }
-    const sortedResiduals = sortedCopy(residuals);
-    const medianResidual = medianOfSorted(sortedResiduals);
-    const deviations = sortedResiduals.map((r) => Math.abs(r - medianResidual));
-    deviations.sort((a, b) => a - b);
-    const madResidual = medianOfSorted(deviations);
+    const medianResidual = medianOfValuesInPlace(work, n);
+    for (let i = 0; i < n; i += 1) work[i] = Math.abs(residuals[i] - medianResidual);
+    const madResidual = medianOfValuesInPlace(work, n);
     const sigmaScale = Math.max(MAD_SCALE * madResidual, anchorFloor);
-    const { min: minResidual, max: maxResidual } = minMax(residuals);
     const residualsInsideFloor = maxResidual <= anchorFloor && minResidual >= -anchorFloor;
     if (residualsInsideFloor) {
       converged = true;
@@ -811,7 +935,6 @@ function fitRobustPlane(image: BackgroundImage, rects: BackgroundRect[]): PlaneF
     }
     const delta = HUBER_DELTA_FACTOR * sigmaScale;
     huberDeltaCounts = delta;
-    const weights: number[] = new Array(n);
     for (let i = 0; i < n; i += 1) {
       const absResidual = Math.abs(residuals[i]);
       weights[i] = absResidual <= delta ? 1 : delta / absResidual;
@@ -835,10 +958,40 @@ function fitRobustPlane(image: BackgroundImage, rects: BackgroundRect[]): PlaneF
       break;
     }
   }
+  return { b0: params.b0, bx: params.bx, by: params.by, iterations, converged, huberDeltaCounts };
+}
+
+function fitRobustPlane(image: BackgroundImage, rects: BackgroundRect[]): PlaneFitOutcome {
+  validateImage(image);
+  validateRects(image, rects);
+  const samples = collectRectSamples(image, rects);
+  const n = samples.length;
+  const xs: number[] = [];
+  const ys: number[] = [];
+  const values: number[] = [];
+  for (const sample of samples) {
+    xs.push(sample.x);
+    ys.push(sample.y);
+    values.push(sample.value);
+  }
+  const geometry = preparePlaneGeometry(xs, ys);
+
+  // S20 stage E (R-47): the minimum-sample rule sits AFTER the geometry
+  // guards, so a genuinely unfittable layout still reports itself as such -
+  // a three-sample exactly-determined fit, a column plus one off-axis pixel
+  // and a single-column reference all keep throwing - while a fittable but
+  // statistically empty reference (the 2x2 block, leverage 0.75 everywhere)
+  // degrades quietly to the uncorrected image plus a noise-scale notice.
+  if (n < BACKGROUND_MIN_REFERENCE_SAMPLES) {
+    return { degraded: true, sampleCount: n, values };
+  }
+
+  const fitted = fitPlaneValues(geometry, Float64Array.from(values), image.dtype);
+  const { xMean, yMean, X, Y } = geometry;
 
   const finalResiduals: number[] = new Array(n);
   for (let i = 0; i < n; i += 1) {
-    finalResiduals[i] = values[i] - (params.b0 + params.bx * X[i] + params.by * Y[i]);
+    finalResiduals[i] = values[i] - (fitted.b0 + fitted.bx * X[i] + fitted.by * Y[i]);
   }
   // S20 stage E (C2): the residuals of a plane fitted on these same samples
   // are deflated; the measured correction is applied here so every consumer of
@@ -848,14 +1001,14 @@ function fitRobustPlane(image: BackgroundImage, rects: BackgroundRect[]): PlaneF
     degraded: false,
     sampleCount: n,
     plane: {
-      b0Counts: params.b0,
-      bxCountsPerPx: params.bx,
-      byCountsPerPx: params.by,
+      b0Counts: fitted.b0,
+      bxCountsPerPx: fitted.bx,
+      byCountsPerPx: fitted.by,
       xMeanPx: xMean,
       yMeanPx: yMean,
-      iterations,
-      converged,
-      huberDeltaCounts,
+      iterations: fitted.iterations,
+      converged: fitted.converged,
+      huberDeltaCounts: fitted.huberDeltaCounts,
     },
     xMean,
     yMean,
@@ -961,7 +1114,7 @@ function computeReferenceTrend(image: BackgroundImage, rects: BackgroundRect[]):
     }
   }
   const trendCounts = highValue - lowValue;
-  const uncertaintyCounts = MEDIAN_STANDARD_ERROR_FACTOR * withinScatterCounts * Math.sqrt(1 / highCount + 1 / lowCount);
+  const uncertaintyCounts = MEDIAN_STANDARD_ERROR_FACTOR * withinScatterCounts * dmath.sqrt(1 / highCount + 1 / lowCount);
   return {
     rectCount,
     trendCounts,
@@ -971,6 +1124,238 @@ function computeReferenceTrend(image: BackgroundImage, rects: BackgroundRect[]):
     detected: trendCounts > BACKGROUND_GRADIENT_TREND_K * uncertaintyCounts,
     unavailableReason: null,
   };
+}
+
+type RectMedianFieldResult = { corrected: Float64Array; noise: BackgroundNoiseEstimate };
+
+function subtractRectMedianField(
+  field: Float64Array,
+  width: number,
+  height: number,
+  rects: BackgroundRect[],
+  dtype: ImageDtype,
+): RectMedianFieldResult {
+  const image: BackgroundImage = { pixels: field as unknown as ImagePixelArray, width, height, dtype };
+  const noise = estimateBackgroundNoise(image, rects);
+  if (noise.sampleCount < BACKGROUND_MIN_REFERENCE_SAMPLES) {
+    return { corrected: Float64Array.from(field), noise };
+  }
+  const offsetCounts = noise.medianCounts;
+  const corrected = new Float64Array(width * height);
+  for (let i = 0; i < corrected.length; i += 1) {
+    const value = field[i];
+    corrected[i] = Number.isFinite(value) ? value - offsetCounts : value;
+  }
+  return { corrected, noise };
+}
+
+type RobustPlaneFieldResult = { corrected: Float64Array; fit: PlaneFitOutcome };
+
+function subtractRobustPlaneField(
+  field: Float64Array,
+  width: number,
+  height: number,
+  rects: BackgroundRect[],
+  dtype: ImageDtype,
+): RobustPlaneFieldResult {
+  const fit = fitRobustPlane({ pixels: field as unknown as ImagePixelArray, width, height, dtype }, rects);
+  const corrected = new Float64Array(width * height);
+  if (fit.degraded) {
+    corrected.set(field);
+    return { corrected, fit };
+  }
+  const fittedPlane = fit.plane;
+  const center = { xMean: fit.xMean, yMean: fit.yMean };
+  for (let y = 0; y < height; y += 1) {
+    const row = y * width;
+    for (let x = 0; x < width; x += 1) {
+      const i = row + x;
+      const value = field[i];
+      if (!Number.isFinite(value)) {
+        corrected[i] = value;
+      } else {
+        corrected[i] =
+          value -
+          (fittedPlane.b0Counts +
+            fittedPlane.bxCountsPerPx * (x - center.xMean) +
+            fittedPlane.byCountsPerPx * (y - center.yMean));
+      }
+    }
+  }
+  return { corrected, fit };
+}
+
+/** Refit the background of a null-model field with the method and reference the observation actually used. */
+export function refitBackgroundOnField(
+  field: Float64Array,
+  width: number,
+  height: number,
+  applied: BackgroundRefitMethod,
+  dtype: ImageDtype,
+): BackgroundRefitResult {
+  if (applied.method === "none") return { ok: true, corrected: Float64Array.from(field) };
+  if (applied.rects.length === 0) return { ok: false, reason: "reference-missing" };
+  try {
+    if (applied.method === "rect-median") {
+      const result = subtractRectMedianField(field, width, height, applied.rects, dtype);
+      if (result.noise.sampleCount < BACKGROUND_MIN_REFERENCE_SAMPLES) {
+        return { ok: false, reason: "insufficient-reference-samples" };
+      }
+      return { ok: true, corrected: result.corrected };
+    }
+    const result = subtractRobustPlaneField(field, width, height, applied.rects, dtype);
+    if (result.fit.degraded) return { ok: false, reason: "insufficient-reference-samples" };
+    return { ok: true, corrected: result.corrected };
+  } catch (error) {
+    if (error instanceof RangeError) return { ok: false, reason: "reference-singular" };
+    throw error;
+  }
+}
+
+export type BackgroundRefitFailure = Extract<BackgroundRefitResult, { ok: false }>["reason"];
+
+/** The fitted background of one null realization, as parameters and not as a corrected field. */
+export type BackgroundRefitParameters =
+  | { kind: "offset"; offsetCounts: number }
+  | {
+      kind: "plane";
+      // B(x, y) = b0Counts + bxCountsPerPx * (x - xMeanPx) + byCountsPerPx * (y - yMeanPx).
+      b0Counts: number;
+      bxCountsPerPx: number;
+      byCountsPerPx: number;
+      xMeanPx: number;
+      yMeanPx: number;
+    };
+
+export type BackgroundRefitPlan =
+  | { ok: false; reason: BackgroundRefitFailure }
+  | {
+      ok: true;
+      method: "rect-median" | "robust-plane";
+      /** Full-frame pixel indices (y * width + x) of the reference pixel union, ascending. */
+      referenceIndices: Uint32Array;
+      /**
+       * Fits the background on the values of the reference pixels, given in the
+       * order of `referenceIndices`. It runs the same fit routine as
+       * refitBackgroundOnField and applyBackground (so the parameters are the
+       * ones a full-field refit would produce for the same values) but needs
+       * no full-frame field and returns the parameters instead of a corrected
+       * field. A fit that becomes singular for this particular data is
+       * reference-singular. The values are not modified.
+       */
+      fit: (
+        referenceValues: Float64Array,
+      ) => { ok: true; parameters: BackgroundRefitParameters } | { ok: false; reason: "reference-singular" };
+    };
+
+/**
+ * Preparation of a null-model refit: resolves the reference pixel union of
+ * the applied background once and returns a fit that takes only the reference
+ * pixel values. When observationPixels is supplied, the plan carries exactly
+ * the finite reference set used by the observation's background fit; null
+ * realizations must refit on that same set rather than expanding to the full
+ * rectangle union. Without it, the full union is used as before.
+ *
+ * The failure reasons are those of refitBackgroundOnField, in the same order
+ * of precedence: an empty reference is reference-missing, geometry the fit
+ * cannot solve (or a rectangle outside the frame) is reference-singular, and
+ * a reference carrying fewer than BACKGROUND_MIN_REFERENCE_SAMPLES used
+ * samples is insufficient-reference-samples - never a silent fallback to no
+ * correction. An all-non-finite observation reference is also insufficient.
+ */
+export function planBackgroundRefit(
+  width: number,
+  height: number,
+  applied: Exclude<BackgroundRefitMethod, { method: "none" }>,
+  dtype: ImageDtype,
+  observationPixels?: ArrayLike<number>,
+): BackgroundRefitPlan {
+  if (applied.rects.length === 0) return { ok: false, reason: "reference-missing" };
+  try {
+    if (!Number.isInteger(width) || width <= 0 || !Number.isInteger(height) || height <= 0) {
+      throw new RangeError("image width and height must be positive integers");
+    }
+    if (observationPixels !== undefined && observationPixels.length !== width * height) {
+      throw new RangeError("observationPixels length does not match width*height");
+    }
+    validateRects({ pixels: [], width, height, dtype }, applied.rects);
+    const union = rectUnionOccupancy(applied.rects);
+    let unionCount = 0;
+    for (let i = 0; i < union.occupancy.length; i += 1) unionCount += union.occupancy[i];
+    const unionIndices = new Uint32Array(unionCount);
+    let cursor = 0;
+    for (let y = union.y0; y < union.y0 + union.boxHeight; y += 1) {
+      const boxRow = (y - union.y0) * union.boxWidth - union.x0;
+      for (let x = union.x0; x < union.x0 + union.boxWidth; x += 1) {
+        if (union.occupancy[boxRow + x] === 0) continue;
+        const index = y * width + x;
+        if (observationPixels !== undefined && !Number.isFinite(observationPixels[index])) continue;
+        unionIndices[cursor] = index;
+        cursor += 1;
+      }
+    }
+    const referenceIndices = observationPixels === undefined ? unionIndices : unionIndices.slice(0, cursor);
+    const count = referenceIndices.length;
+
+    if (applied.method === "rect-median") {
+      // Match estimateBackgroundNoise's stride using the finite sample count.
+      const stride = count > ROBUST_STATS_MAX_EXACT ? referenceSubsampleStride(count, applied.rects, width) : 1;
+      const used = stride === 1 ? count : Math.floor((count - 1) / stride) + 1;
+      if (used < BACKGROUND_MIN_REFERENCE_SAMPLES) return { ok: false, reason: "insufficient-reference-samples" };
+      const work = new Float64Array(used);
+      return {
+        ok: true,
+        method: "rect-median",
+        referenceIndices,
+        fit: (referenceValues) => {
+          for (let i = 0, j = 0; i < count; i += stride, j += 1) work[j] = referenceValues[i];
+          return { ok: true, parameters: { kind: "offset", offsetCounts: medianOfValuesInPlace(work, used) } };
+        },
+      };
+    }
+
+    // An empty finite set cannot define a fit, but unlike a non-empty
+    // collinear set it is an insufficient reference rather than bad geometry.
+    if (count === 0) return { ok: false, reason: "insufficient-reference-samples" };
+    const xs = new Float64Array(count);
+    const ys = new Float64Array(count);
+    for (let i = 0; i < count; i += 1) {
+      const index = referenceIndices[i];
+      xs[i] = index % width;
+      ys[i] = Math.floor(index / width);
+    }
+    // Keep geometry/rank guards ahead of the minimum-sample rule, matching
+    // the observation's robust-plane fit.
+    const geometry = preparePlaneGeometry(xs, ys);
+    if (count < BACKGROUND_MIN_REFERENCE_SAMPLES) return { ok: false, reason: "insufficient-reference-samples" };
+    return {
+      ok: true,
+      method: "robust-plane",
+      referenceIndices,
+      fit: (referenceValues) => {
+        try {
+          const fitted = fitPlaneValues(geometry, referenceValues, dtype);
+          return {
+            ok: true,
+            parameters: {
+              kind: "plane",
+              b0Counts: fitted.b0,
+              bxCountsPerPx: fitted.bx,
+              byCountsPerPx: fitted.by,
+              xMeanPx: geometry.xMean,
+              yMeanPx: geometry.yMean,
+            },
+          };
+        } catch (error) {
+          if (error instanceof RangeError) return { ok: false, reason: "reference-singular" };
+          throw error;
+        }
+      },
+    };
+  } catch (error) {
+    if (error instanceof RangeError) return { ok: false, reason: "reference-singular" };
+    throw error;
+  }
 }
 
 export function applyBackground(image: BackgroundImage, config: BackgroundConfig): BackgroundResult {
@@ -1035,7 +1420,8 @@ export function applyBackground(image: BackgroundImage, config: BackgroundConfig
       break;
     }
     case "rect-median": {
-      noise = estimateBackgroundNoise(image, config.rects);
+      const result = subtractRectMedianField(Float64Array.from(pixels as ArrayLike<number>), width, height, config.rects, image.dtype);
+      noise = result.noise;
       referenceSampleCount = noise.sampleCount;
       referenceTrend = computeReferenceTrend(image, config.rects);
       if (noise.sampleCount < BACKGROUND_MIN_REFERENCE_SAMPLES) {
@@ -1045,20 +1431,18 @@ export function applyBackground(image: BackgroundImage, config: BackgroundConfig
         // image plus a noise-scale notice, not a plausible-looking wrong one.
         appliedMethod = "none";
         degradedReason = "insufficient-reference-samples";
-        corrected = Float64Array.from(pixels as ArrayLike<number>);
+        corrected = result.corrected;
         break;
       }
       offsetCounts = noise.medianCounts;
-      corrected = new Float64Array(count);
-      for (let i = 0; i < count; i += 1) {
-        const value = pixels[i];
-        corrected[i] = Number.isFinite(value) ? value - offsetCounts : value;
-      }
+      corrected = result.corrected;
       break;
     }
     case "robust-plane": {
-      const fit = fitRobustPlane(image, config.rects);
+      const result = subtractRobustPlaneField(Float64Array.from(pixels as ArrayLike<number>), width, height, config.rects, image.dtype);
+      const fit = result.fit;
       referenceSampleCount = fit.sampleCount;
+      corrected = result.corrected;
       if (fit.degraded) {
         // Same regime as rect-median: no plane is applied. R-17's "the plane
         // correction survives" clause is struck - a plane carried by fewer
@@ -1067,30 +1451,10 @@ export function applyBackground(image: BackgroundImage, config: BackgroundConfig
         appliedMethod = "none";
         degradedReason = "insufficient-reference-samples";
         noise = computeNoiseScale(fit.values, image.dtype);
-        corrected = Float64Array.from(pixels as ArrayLike<number>);
         break;
       }
-      const fittedPlane = fit.plane;
-      const center = { xMean: fit.xMean, yMean: fit.yMean };
-      plane = fittedPlane;
+      plane = fit.plane;
       noise = fit.noise;
-      corrected = new Float64Array(count);
-      for (let y = 0; y < height; y += 1) {
-        const row = y * width;
-        for (let x = 0; x < width; x += 1) {
-          const i = row + x;
-          const value = pixels[i];
-          if (!Number.isFinite(value)) {
-            corrected[i] = value;
-          } else {
-            corrected[i] =
-              value -
-              (fittedPlane.b0Counts +
-                fittedPlane.bxCountsPerPx * (x - center.xMean) +
-                fittedPlane.byCountsPerPx * (y - center.yMean));
-          }
-        }
-      }
       break;
     }
   }

@@ -1,3 +1,4 @@
+import { dmath } from "../../core/src/index.ts";
 import { type SimulationWarning, warning } from "../../core/src/index.ts";
 import type { ImageMoments } from "./moments.ts";
 import type { ApertureAssessment } from "./aperture.ts";
@@ -456,7 +457,7 @@ export function computeImageWarnings(parts: ImageWarningsParts): SimulationWarni
       Number.isFinite(sigmaBCounts) &&
       sigmaBCounts > 0
     ) {
-      const ratio = (roiPixelCount * sigmaBCounts) / (Math.sqrt(2 * Math.PI) * totalPositiveCounts);
+      const ratio = (roiPixelCount * sigmaBCounts) / (dmath.sqrt(2 * Math.PI) * totalPositiveCounts);
       if (Number.isFinite(ratio) && ratio > 0) {
         expectedRatio = ratio;
       }

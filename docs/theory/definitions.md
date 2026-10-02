@@ -25,6 +25,10 @@ Here `theta` is the far-field half-angle divergence in radians. Full-angle diver
 
 Light propagates left to right. A surface radius is positive when its center of curvature is to the right of the surface and negative when it is to the left. Plane surfaces use `"Infinity"`.
 
+## Aperture Margins
+
+Two margins are reported side by side for every aperture plane and neither replaces the other. `marginModel = r_ap / max(wx, wy)` is the margin against the larger of the two axis radii, and `marginLower = r_ap / sqrt(wx^2 + wy^2)` is a conservative lower bound. Only `marginModel` decides the plane status (`clipped` below 1, `risk` below 1.5, otherwise `clear`); `marginLower` drops below 1 for a round beam as soon as `r_ap < 1.414 w` and would therefore call ordinary designs clipped. No power fraction is claimed for either number.
+
 ## UI Boundary
 
 UI code must not reimplement these equations. It renders result fields produced by the core.

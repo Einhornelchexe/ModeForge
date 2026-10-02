@@ -104,7 +104,55 @@ function summarizeJob(file, result) {
       warningCount: value.warnings.length,
     };
   }
-  return { file, kind: value.kind };
+  if (value.kind === "caustic-fit") {
+    const fit = value.result;
+    return {
+      file,
+      kind: value.kind,
+      w0Xmm: stableNumber(fit.x.w0Mm),
+      w0Ymm: stableNumber(fit.y.w0Mm),
+      z0Xmm: stableNumber(fit.x.z0Mm),
+      z0Ymm: stableNumber(fit.y.z0Mm),
+      m2X: stableNumber(fit.x.m2),
+      m2Y: stableNumber(fit.y.m2),
+      fitStatusX: fit.x.fitStatus,
+      fitStatusY: fit.y.fitStatus,
+      groupCount: fit.groups.length,
+      excludedCount: fit.excludedGroups.length,
+      uncertaintyStatus: fit.ensemble?.uncertaintyStatus ?? null,
+      warningCount: value.warnings.length,
+    };
+  }
+  if (value.kind === "measured-envelope-propagation") {
+    const result = value.result;
+    const bands = result.bands;
+    const zGrid = bands?.zGridMm ?? result.nominal.zGridMm;
+    const pick = (values) => {
+      if (!values || values.length === 0) return Number.NaN;
+      const first = 0;
+      const mid = Math.floor((values.length - 1) / 2);
+      const last = values.length - 1;
+      return {
+        q16First: stableNumber(values[first]),
+        q16Mid: stableNumber(values[mid]),
+        q16Last: stableNumber(values[last]),
+      };
+    };
+    const xBand = bands?.x.q16 ?? [];
+    return {
+      file,
+      kind: value.kind,
+      propagationStatus: result.propagationStatus,
+      clippingRisk: stableNumber(result.clippingRisk),
+      sourceValid: result.draws.sourceValid,
+      boundaryTruncated: result.draws.boundaryTruncated,
+      planeCount: result.draws.clippedPerPlane.length,
+      bandEdgesX: pick(xBand),
+      warningCount: value.warnings.length,
+      zGridCount: zGrid.length,
+    };
+  }
+  throw new Error(`unknown headless job kind "${value.kind}" in ${file}`);
 }
 
 assert.ok(exampleFiles.length > 0, "expected at least one headless example");

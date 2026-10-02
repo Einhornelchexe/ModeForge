@@ -1,10 +1,10 @@
 // Beam-fit tab (measured caustic → least-squares fit) — from the design source.
 
 import { gaussianRadiusAtZ } from "../../../../packages/api/src/index.ts";
-import { esc, fmtMm, sig } from "../format.ts";
+import { esc, fmtAxisTick, fmtFractionPercent, fmtMm, sig, withUnit } from "../format.ts";
 import type { Strings } from "../i18n.ts";
 import { S } from "../store.ts";
-import { bareInput, fieldCol, warnLines } from "./ui.ts";
+import { bareInput, fieldCol, unitInput, warnLines } from "./ui.ts";
 
 function fitPlot(): { dots: Array<{ cx: string; cy: string }>; curve: string; zTicks: Array<{ x: string; label: string }>; rTicks: Array<{ y: string; label: string }>; hasData: boolean } {
   const fit = S.fit;
@@ -39,8 +39,8 @@ function fitPlot(): { dots: Array<{ cx: string; cy: string }>; curve: string; zT
   out.dots = meas.map((m) => ({ cx: x(m.zMm).toFixed(1), cy: y(m.radiusMm).toFixed(1) }));
   out.curve = curvePts.map(([zv, rv], i) => `${i === 0 ? "M" : "L"}${x(zv).toFixed(1)} ${y(rv).toFixed(1)}`).join(" ");
   const step = (z1 - z0) / 5;
-  for (let i = 0; i <= 5; i += 1) out.zTicks.push({ x: x(z0 + step * i).toFixed(1), label: sig(z0 + step * i, 3) });
-  for (let i = 1; i <= 3; i += 1) out.rTicks.push({ y: y((rMax * i) / 3.5).toFixed(1), label: sig((rMax * i) / 3.5, 2) });
+  for (let i = 0; i <= 5; i += 1) out.zTicks.push({ x: x(z0 + step * i).toFixed(1), label: fmtAxisTick(z0 + step * i, step) });
+  for (let i = 1; i <= 3; i += 1) out.rTicks.push({ y: y((rMax * i) / 3.5).toFixed(1), label: fmtAxisTick((rMax * i) / 3.5, rMax / 3.5) });
   return out;
 }
 
@@ -75,7 +75,7 @@ export function renderFitTab(T: Strings): string {
             <option value="rms_radius"${fit.basis === "rms_radius" ? " selected" : ""}>${esc(T.bRms)}</option>
           </select>
         </div>
-        ${fieldCol(T.wavelengthUm, bareInput("fitLambda", fit.lambda, { blur: false }))}
+        ${fieldCol(T.wavelengthUm, unitInput("fitLambda", fit.lambda, "µm"))}
       </div>
       <button data-act="run-fit" class="btn-primary">${esc(T.runFit)}</button>
     </div>
@@ -86,11 +86,11 @@ export function renderFitTab(T: Strings): string {
         hasFitResult && res
           ? `<div style="display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px;">
               ${tile(T.fitW0, fmtMm(res.waistRadiusMm))}
-              ${tile(T.fitZ0, `${sig(res.waistPositionMm, 4)} mm`)}
-              ${tile(T.fitTheta, `${sig((res.divergenceHalfAngleRad ?? Number.NaN) * 1000)} mrad`)}
+              ${tile(T.fitZ0, withUnit(sig(res.waistPositionMm, 4), "mm"))}
+              ${tile(T.fitTheta, withUnit(sig((res.divergenceHalfAngleRad ?? Number.NaN) * 1000, 3), "mrad"))}
               ${tile("M²", sig(res.m2, 4), "#5CE1A0")}
               ${tile(T.fitRms, fmtMm(res.residualRmsMm))}
-              ${tile(T.fitMaxRes, res.maxRelativeResidual !== undefined ? `${(res.maxRelativeResidual * 100).toFixed(2)}%` : "—")}
+              ${tile(T.fitMaxRes, fmtFractionPercent(res.maxRelativeResidual, 3))}
             </div>`
           : ""
       }
@@ -117,7 +117,7 @@ export function renderFitTab(T: Strings): string {
                   <text x="46" y="${t.y}" fill="#5C6675" font-size="10" font-family="IBM Plex Mono" text-anchor="end">${esc(t.label)}</text>`,
                   )
                   .join("")}
-                <text x="622" y="296" fill="#5C6675" font-size="10" font-family="IBM Plex Mono" text-anchor="end">z — mm</text>
+                <text x="622" y="296" fill="#5C6675" font-size="10" font-family="IBM Plex Mono" text-anchor="end">z [mm]</text>
                 <text x="14" y="26" fill="#5C6675" font-size="10" font-family="IBM Plex Mono">w mm</text>
                 ${plot.curve ? `<path d="${plot.curve}" stroke="#5CE1A0" stroke-width="1.7" fill="none"></path>` : ""}
                 ${plot.dots.map((d) => `<circle cx="${d.cx}" cy="${d.cy}" r="3.2" fill="none" stroke="#6FA8F5" stroke-width="1.5"></circle>`).join("")}

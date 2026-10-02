@@ -38,7 +38,7 @@
 // All UI strings are product-neutral plain language.
 
 import type { ImageAnalysisResult } from "../../../../packages/api/src/index.ts";
-import { esc, sig } from "../format.ts";
+import { esc, fmtFractionPercent, fmtInt, fmtPercent, fmtUm, sig, sigRaw, withUnit } from "../format.ts";
 import type { Strings } from "../i18n.ts";
 import {
   bgRectEditorAvailable,
@@ -134,7 +134,8 @@ export function normalizeResidualValue(value: number | null | undefined, factor:
 
 function dash(value: unknown): string {
   if (value === null || value === undefined) return "—";
-  if (typeof value === "number") return Number.isFinite(value) ? sig(value, 6) : "—";
+  // CSV cell: machine-readable, never localized.
+  if (typeof value === "number") return Number.isFinite(value) ? sigRaw(value, 6) : "—";
   if (typeof value === "string" || typeof value === "boolean") return String(value);
   const serialized = JSON.stringify(value);
   return serialized === undefined ? "—" : serialized;
@@ -470,13 +471,13 @@ function roiCoversView(roi: ImageRoiRect, view: ImageRoiRect): boolean {
 }
 
 function px(value: number | null | undefined): string {
-  return value === null || value === undefined || !Number.isFinite(value) ? "—" : `${sig(value, 4)} px`;
+  return value === null || value === undefined || !Number.isFinite(value) ? "—" : withUnit(sig(value, 4), "px");
 }
 
 function pairPx(major: number | null | undefined, minor: number | null | undefined): string {
   if (major === null || major === undefined || minor === null || minor === undefined) return "—";
   if (!Number.isFinite(major) || !Number.isFinite(minor)) return "—";
-  return `${sig(major, 4)} px × ${sig(minor, 4)} px`;
+  return `${withUnit(sig(major, 4), "px")} × ${withUnit(sig(minor, 4), "px")}`;
 }
 
 function sizePxSpan(inner: string): string {
@@ -489,7 +490,7 @@ function lengthHtml(pxVal: number | null | undefined, um: number | null | undefi
     if (anisoNote) return esc(`${px(pxVal)} · ${anisoNote}`);
     return esc(px(pxVal));
   }
-  return `${esc(umToDisplay(um))}${sizePxSpan(`${sig(pxVal, 4)} px`)}`;
+  return `${esc(umToDisplay(um))}${sizePxSpan(withUnit(sig(pxVal, 4), "px"))}`;
 }
 
 function axisPairCaption(T: Strings): string {
@@ -605,21 +606,21 @@ function pairSizeHtml(
 
 function deg(rad: number | null | undefined): string {
   if (rad === null || rad === undefined || !Number.isFinite(rad)) return "—";
-  return `${sig((rad * 180) / Math.PI, 4)}°`;
+  return withUnit(sig((rad * 180) / Math.PI, 4), "°");
 }
 
 function percent(fraction: number | null | undefined): string {
-  if (fraction === null || fraction === undefined || !Number.isFinite(fraction)) return "—";
-  return `${sig(fraction * 100, 3)} %`;
+  return fmtFractionPercent(fraction ?? Number.NaN, 3);
 }
 
 function percentAlready(value: number | null | undefined): string {
-  if (value === null || value === undefined || !Number.isFinite(value)) return "—";
-  return `${sig(value, 3)} %`;
+  return fmtPercent(value ?? Number.NaN, 3);
 }
 
+// Detector counts are whole numbers. `sig(v, 4)` turned 54816 into an
+// exponent above 1e5 and never grouped the digits; fmtInt does both.
 function counts(value: number | null | undefined): string {
-  return value === null || value === undefined || !Number.isFinite(value) ? "—" : sig(value, 4);
+  return fmtInt(value ?? Number.NaN);
 }
 
 function yesNo(T: Strings, value: boolean): string {
@@ -629,7 +630,7 @@ function yesNo(T: Strings, value: boolean): string {
 function centroid(x: number | null | undefined, y: number | null | undefined): string {
   if (x === null || x === undefined || y === null || y === undefined) return "—";
   if (!Number.isFinite(x) || !Number.isFinite(y)) return "—";
-  return `${sig(x, 4)}, ${sig(y, 4)} px`;
+  return `${sig(x, 4)}, ${withUnit(sig(y, 4), "px")}`;
 }
 
 function lookup(table: Record<string, string>, code: string | null | undefined, fallback = "—"): string {
@@ -1326,7 +1327,7 @@ function suggestionCallout(T: Strings, res: ImageAnalysisResult | null): string 
         ? T.imgSuggestionCalloutWider
         : T.imgSuggestionCalloutShifted;
   const signed = delta.areaRatio - 1;
-  const areaPercent = `${signed >= 0 ? "+" : "−"}${sig(Math.abs(signed) * 100, 3)} %`;
+  const areaPercent = `${signed >= 0 ? "+" : "−"}${fmtPercent(Math.abs(signed) * 100, 3)}`;
   return `<div class="mf-card img-callout">
       <div class="img-callout-head">
         <span class="img-callout-dot"></span>
@@ -1406,9 +1407,9 @@ export function qualityBox(T: Strings, res: ImageAnalysisResult): string {
   return `<div class="mf-card img-panel img-quality-box">
       <div class="mf-card-title">${esc(T.imgQualityBox)}</div>
       ${group(T.imgRawStats, [
-        [T.imgSaturated, `${res.raw.saturatedCount} · ${percent(res.raw.saturatedFraction)}`, res.raw.saturatedCount > 0 ? "#F2B33D" : "#97A1B2"],
+        [T.imgSaturated, `${fmtInt(res.raw.saturatedCount)} · ${percent(res.raw.saturatedFraction)}`, res.raw.saturatedCount > 0 ? "#F2B33D" : "#97A1B2"],
         [T.imgClippingSuspect, yesNo(T, res.raw.clippingSuspect), res.raw.clippingSuspect ? "#F2B33D" : "#97A1B2"],
-        [T.imgHotPixels, String(res.raw.hotPixelCandidateCount), res.raw.hotPixelCandidateCount > 0 ? "#F2B33D" : "#97A1B2"],
+        [T.imgHotPixels, fmtInt(res.raw.hotPixelCandidateCount), res.raw.hotPixelCandidateCount > 0 ? "#F2B33D" : "#97A1B2"],
         [T.imgEdgeTouch, yesNo(T, res.raw.edgeTouch), res.raw.edgeTouch ? "#F2B33D" : "#97A1B2"],
       ])}
       ${group(T.imgAperture, [
@@ -1504,7 +1505,7 @@ function residualHistogramModelBlock(
       <div class="mf-sec-title">${esc(label)}</div>
       ${histogramSparkline(histogram.counts)}
       <div class="img-hist-axis"><span>${esc(`${num(lo === undefined ? null : lo * factor, 5)} ${unit}`)}</span><span>${esc(`${num(hi === undefined ? null : hi * factor, 5)} ${unit}`)}</span></div>
-      <div class="img-hist-overflow"><span>${esc(T.imgHistogramUnderflow)}: ${esc(String(histogram.underflowCount))}</span><span>${esc(T.imgHistogramOverflow)}: ${esc(String(histogram.overflowCount))}</span></div>
+      <div class="img-hist-overflow"><span>${esc(T.imgHistogramUnderflow)}: ${esc(fmtInt(histogram.underflowCount))}</span><span>${esc(T.imgHistogramOverflow)}: ${esc(fmtInt(histogram.overflowCount))}</span></div>
       ${kvBlock([
         [`${T.imgMean} · ${T.imgFullResRoi}`, `${num(stats.meanCounts * factor, 5)} ${unit}`],
         [`${T.imgResidualRms} · ${T.imgFullResRoi}`, `${num(stats.rmsCounts * factor, 5)} ${unit}`],
@@ -1559,10 +1560,10 @@ export function renderImageTab(T: Strings): string {
           ${st.bgRects
             .map(
               (r, i) => `<div style="display: grid; grid-template-columns: 1fr 1fr 1fr 1fr auto; gap: 4px; align-items: center; margin-bottom: 4px;">
-              ${fieldCol(T.imgRectX0, bareInput(`bgRectX0-${i}`, String(r.x0), { blur: false }))}
-              ${fieldCol(T.imgRectY0, bareInput(`bgRectY0-${i}`, String(r.y0), { blur: false }))}
-              ${fieldCol(T.imgRectW, bareInput(`bgRectW-${i}`, String(r.width), { blur: false }))}
-              ${fieldCol(T.imgRectH, bareInput(`bgRectH-${i}`, String(r.height), { blur: false }))}
+              ${fieldCol(T.imgRectX0, unitInput(`bgRectX0-${i}`, String(r.x0), "px", { small: true }))}
+              ${fieldCol(T.imgRectY0, unitInput(`bgRectY0-${i}`, String(r.y0), "px", { small: true }))}
+              ${fieldCol(T.imgRectW, unitInput(`bgRectW-${i}`, String(r.width), "px", { small: true }))}
+              ${fieldCol(T.imgRectH, unitInput(`bgRectH-${i}`, String(r.height), "px", { small: true }))}
               <button data-act="img-bg-rect-remove" data-i="${i}" class="btn-ghost">${esc(T.imgRectRemove)}</button>
             </div>`,
             )
@@ -1618,10 +1619,10 @@ export function renderImageTab(T: Strings): string {
   const roiRect =
     st.roiMode === "rect"
       ? `<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
-          ${fieldCol(T.imgRectX0, bareInput("imgRoiX0", st.roiX0, { blur: false }))}
-          ${fieldCol(T.imgRectY0, bareInput("imgRoiY0", st.roiY0, { blur: false }))}
-          ${fieldCol(T.imgRectW, bareInput("imgRoiW", st.roiW, { blur: false }))}
-          ${fieldCol(T.imgRectH, bareInput("imgRoiH", st.roiH, { blur: false }))}
+          ${fieldCol(T.imgRectX0, unitInput("imgRoiX0", st.roiX0, "px", { small: true }))}
+          ${fieldCol(T.imgRectY0, unitInput("imgRoiY0", st.roiY0, "px", { small: true }))}
+          ${fieldCol(T.imgRectW, unitInput("imgRoiW", st.roiW, "px", { small: true }))}
+          ${fieldCol(T.imgRectH, unitInput("imgRoiH", st.roiH, "px", { small: true }))}
         </div>`
       : "";
 
@@ -1713,7 +1714,7 @@ export function renderImageTab(T: Strings): string {
         [T.imgMax, counts(res.raw.maxValue)],
         [T.imgMedian, counts(res.raw.medianValue)],
         [T.imgDynamicRange, counts(res.raw.dynamicRange)],
-        [T.imgSaturated, `${res.raw.saturatedCount} · ${percent(res.raw.saturatedFraction)}`],
+        [T.imgSaturated, `${fmtInt(res.raw.saturatedCount)} · ${percent(res.raw.saturatedFraction)}`],
         [T.imgClippingSuspect, yesNo(T, res.raw.clippingSuspect), res.raw.clippingSuspect ? "#F2B33D" : "#97A1B2"],
         [T.imgHotPixels, String(res.raw.hotPixelCandidateCount)],
         [T.imgZeros, String(res.raw.zeroCount)],
@@ -1790,7 +1791,7 @@ export function renderImageTab(T: Strings): string {
   const encircledHtml = encircledItems
     .map((item) => {
       const um = ellipseUm(item.radiusPx, null, pitch);
-      return `${esc(`${sig(item.fraction * 100, 2)}% `)}${lengthHtml(item.radiusPx, um)}`;
+      return `${esc(`${fmtFractionPercent(item.fraction, 2)} `)}${lengthHtml(item.radiusPx, um)}`;
     })
     .join(" · ");
   const encircledRow = encircledHtml ? `${encircledHtml}${encircledAniso ? ` · ${esc(T.imgAnisoPxNote)}` : ""}` : "";
@@ -1906,7 +1907,7 @@ export function renderImageTab(T: Strings): string {
         const superDisplay = res.residuals.superGauss?.display ?? null;
         const autoScaleCounts = residualScaleFromGrids([display, superDisplay]);
         const activeScaleCounts = selectedResidualScale(autoScaleCounts, st.residualManualScaleCounts);
-        const manualScale = st.residualManualScaleCounts === null ? "" : sig(st.residualManualScaleCounts * residualFactor, 5);
+        const manualScale = st.residualManualScaleCounts === null ? "" : sigRaw(st.residualManualScaleCounts * residualFactor, 5);
         const percentExtra = residualAvailability.percentPeakDisabled ? ` disabled title="${esc(T.imgResidualModePercentPeakUnavailable)}"` : "";
         const sigmaExtra = residualAvailability.sigmaDisabled ? ` disabled title="${esc(sigmaReason)}"` : "";
         const map = (label: string, canvasId: string, colorbarId: string, titleId = ""): string => `<div class="img-residual-map-panel">
@@ -1948,6 +1949,32 @@ export function renderImageTab(T: Strings): string {
   const frameRow = st.loaded
     ? `<div class="img-frame-row">
         <div class="mf-card img-frame-card">
+          ${
+            st.causticHandoff
+              ? `<div class="mf-note cviewer-handoff">${esc(
+                  T.imgCausticHandoffNote({
+                    zMm: st.causticHandoff.zMm,
+                    status: T.causticViewerPlaneStatus(st.causticHandoff.planeStatus),
+                  }),
+                )}
+              <div>${esc(
+                T.imgCausticHandoffD4({
+                  d4SigmaXmm: sig(st.causticHandoff.d4SigmaXmm, 4),
+                  d4SigmaYmm: sig(st.causticHandoff.d4SigmaYmm, 4),
+                }),
+              )}</div>
+              <div>${esc(T.causticCameraLutKnown)}: ${esc(st.causticHandoff.cameraLutKnown ? T.imgYes : T.imgNo)}</div>
+              <div>${esc(T.causticDetectorLinearity)}: ${esc(st.causticHandoff.detectorLinearityConfirmed ? T.imgYes : T.imgNo)}</div>
+              <div>${esc(T.causticFlatField)}: ${esc(
+                st.causticHandoff.flatFieldStatus === "applied"
+                  ? T.causticFlatFieldApplied
+                  : st.causticHandoff.flatFieldStatus === "verified-negligible"
+                    ? T.causticFlatFieldNegligible
+                    : T.causticFlatFieldUnknown,
+              )}</div>
+            </div>`
+              : ""
+          }
           <div class="mf-card-title img-preview-head">
             <span>${esc(previewTitle)}</span>
             <div class="img-preview-controls">
@@ -2038,7 +2065,7 @@ export function renderImageTab(T: Strings): string {
     <div class="wb-center">
       ${suggestionCallout(T, res)}
       ${res ? keyResults : ""}
-      ${st.loaded ? `${exports}${frameRow}` : res ? "" : `<div class="mf-note-faint">${esc(T.imgNoData)}</div>`}
+      ${st.loaded ? `${exports}${frameRow}` : res ? "" : `<div class="mf-empty-hint" data-role="image-empty-hint">${esc(T.imgNoData)}</div>`}
       ${profilePlotPanel(T, res)}
       ${res ? residualHistogramPanel(T, res, residualFactor, residualUnit) : ""}
       ${res ? panel(T.imgDiagnostics, diagnosticsInner) : ""}
@@ -2091,7 +2118,5 @@ function gateBlock(T: Strings, res: ImageAnalysisResult): string {
 // Display-only conversion of physical um values: µm below 1000 µm, otherwise
 // mm with 3 significant digits. Nothing here computes physics.
 export function umToDisplay(um: number | null | undefined): string {
-  if (um === null || um === undefined || !Number.isFinite(um)) return "—";
-  if (Math.abs(um) < 1000) return `${sig(um, 3)} µm`;
-  return `${sig(um / 1000, 3)} mm`;
+  return fmtUm(um ?? Number.NaN, 3);
 }

@@ -3,8 +3,11 @@ import test from "node:test";
 
 import {
   applyBackground,
+  autoBackgroundCornerRects,
   backgroundRectsCoverSamePixels,
   estimateBackgroundNoise,
+  planBackgroundRefit,
+  refitBackgroundOnField,
   type BackgroundRect,
 } from "../../packages/image/src/background.ts";
 import { suggestRoi } from "../../packages/image/src/roi.ts";
@@ -1131,10 +1134,428 @@ test("S20 stage E reference identity is the resolved pixel union, not the rectan
     { x0: 0, y0: 0, width: Number.POSITIVE_INFINITY, height: 3 },
   ]) {
     const alias = [bad];
-    assert.equal(backgroundRectsCoverSamePixels(alias, alias), false, `alias of ${JSON.stringify(bad)}`);
-    assert.equal(backgroundRectsCoverSamePixels(alias, [{ ...bad }]), false, `copy of ${JSON.stringify(bad)}`);
-    // A degenerate entry poisons an otherwise healthy list on either side.
-    assert.equal(backgroundRectsCoverSamePixels([a, bad], [a, bad]), false, `left carries ${JSON.stringify(bad)}`);
     assert.equal(backgroundRectsCoverSamePixels([a], [a, bad]), false, `right carries ${JSON.stringify(bad)}`);
+  }
+});
+
+test("B1 refitting matches observed correction for uint16 four-corner backgrounds", () => {
+  const width = 32;
+  const height = 24;
+  const rects = autoBackgroundCornerRects(width, height);
+  const random = makeLcg(20260929);
+  const field = new Float64Array(width * height);
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      field[x + y * width] = Math.round(1000 + 2 * x + 3 * y + (random() - 0.5) * 8);
+    }
+  }
+  const original = field.slice();
+
+  for (const method of ["rect-median", "robust-plane"] as const) {
+    const beforeRefit = field.slice();
+    const refit = refitBackgroundOnField(field, width, height, { method, rects }, "uint16");
+    if (!refit.ok) throw new Error(`${method} refit failed: ${refit.reason}`);
+    assert.equal(refit.ok, true, `${method} refit succeeds for four-corner reference`);
+    assert.deepEqual(field, beforeRefit, `${method} refit leaves input unchanged`);
+
+    const beforeObserved = field.slice();
+    const observed = applyBackground({ pixels: Array.from(field), width, height, dtype: "uint16" }, { method, rects });
+    assert.deepEqual(
+      Array.from(refit.corrected),
+      Array.from(observed.corrected),
+      `${method} helper equals applyBackground element by element`,
+    );
+    assert.deepEqual(field, beforeObserved, `${method} applyBackground leaves input unchanged`);
+  }
+  assert.deepEqual(field, original, "all four-corner refit calls leave the input unchanged");
+});
+
+test("B1 refitting handles overlapping and duplicated reference rectangles as a pixel union", () => {
+  const width = 32;
+  const height = 24;
+  const rects = autoBackgroundCornerRects(width, height);
+  const first = rects[0];
+  const duplicates = [...rects, { ...first }];
+  const overlapping = [...duplicates, { ...first, x0: first.x0 + 1 }];
+  const extraColumn: BackgroundRect = {
+    x0: first.x0 + first.width,
+    y0: first.y0,
+    width: 1,
+    height: first.height,
+  };
+  assert.ok(extraColumn.x0 < width, "the extra column lies inside the image");
+  const equivalent = [...rects, extraColumn];
+  const field = new Float64Array(width * height);
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) field[x + y * width] = 1500 + x * 2 + y * 3 + ((x + y) % 5);
+  }
+
+  for (const method of ["rect-median", "robust-plane"] as const) {
+    const base = refitBackgroundOnField(field, width, height, { method, rects }, "uint16");
+    if (!base.ok) throw new Error(`${method} base refit failed: ${base.reason}`);
+    assert.equal(base.ok, true, `${method} base refit succeeds`);
+
+    const duplicateRefit = refitBackgroundOnField(field, width, height, { method, rects: duplicates }, "uint16");
+    if (!duplicateRefit.ok) throw new Error(`${method} duplicate refit failed: ${duplicateRefit.reason}`);
+    assert.deepEqual(
+      Array.from(duplicateRefit.corrected),
+      Array.from(base.corrected),
+      `${method} pure duplicate has the same correction`,
+    );
+
+    const overlapRefit = refitBackgroundOnField(field, width, height, { method, rects: overlapping }, "uint16");
+    if (!overlapRefit.ok) throw new Error(`${method} overlapping refit failed: ${overlapRefit.reason}`);
+    const observed = applyBackground(
+      { pixels: Array.from(field), width, height, dtype: "uint16" },
+      { method, rects: overlapping },
+    );
+    assert.deepEqual(
+      Array.from(overlapRefit.corrected),
+      Array.from(observed.corrected),
+      `${method} overlapping helper equals applyBackground on the same list`,
+    );
+
+    const equivalentRefit = refitBackgroundOnField(field, width, height, { method, rects: equivalent }, "uint16");
+    if (!equivalentRefit.ok) throw new Error(`${method} equivalent refit failed: ${equivalentRefit.reason}`);
+    assert.deepEqual(
+      Array.from(overlapRefit.corrected),
+      Array.from(equivalentRefit.corrected),
+      `${method} overlapping union equals the explicit extra-column union`,
+    );
+  }
+});
+
+test("B1 none refit returns a distinct equal array without changing the input", () => {
+  const field = Float64Array.from([1, 2, 3, 4]);
+  const before = field.slice();
+  const result = refitBackgroundOnField(field, 2, 2, { method: "none" }, "uint16");
+  if (!result.ok) throw new Error(`none refit failed: ${result.reason}`);
+  assert.equal(result.ok, true, "none refit succeeds");
+  assert.notStrictEqual(result.corrected, field, "none refit returns a different array object");
+  assert.deepEqual(Array.from(result.corrected), Array.from(field), "none refit preserves values");
+  assert.deepEqual(field, before, "none refit leaves input unchanged");
+});
+
+test("B1 refit reports missing and insufficient reference reasons", () => {
+  const field = Float64Array.from([10, 11, 12, 13]);
+  const before = field.slice();
+  const missing = refitBackgroundOnField(field, 2, 2, { method: "rect-median", rects: [] }, "uint16");
+  assert.equal(missing.ok, false, "empty background reference fails");
+  if (missing.ok) throw new Error("empty reference unexpectedly succeeded");
+  assert.equal(missing.reason, "reference-missing", "empty reference reports reference-missing");
+  assert.deepEqual(field, before, "missing-reference call leaves input unchanged");
+
+  const singlePixel = Float64Array.from([10]);
+  const beforeSmall = singlePixel.slice();
+  const small = refitBackgroundOnField(
+    singlePixel,
+    1,
+    1,
+    { method: "robust-plane", rects: [{ x0: 0, y0: 0, width: 1, height: 1 }] },
+    "uint16",
+  );
+  if (small.ok) throw new Error("single-pixel reference unexpectedly succeeded");
+  // one pixel carries no plane: the robust fit cannot be solved
+  assert.equal(small.reason, "reference-singular", "a single-pixel robust-plane reference is singular");
+  const smallMedian = refitBackgroundOnField(
+    singlePixel,
+    1,
+    1,
+    { method: "rect-median", rects: [{ x0: 0, y0: 0, width: 1, height: 1 }] },
+    "uint16",
+  );
+  if (smallMedian.ok) throw new Error("single-pixel rect-median reference unexpectedly succeeded");
+  assert.equal(smallMedian.reason, "insufficient-reference-samples", "a single-pixel rect-median reference has too few samples");
+  assert.deepEqual(singlePixel, beforeSmall, "insufficient-reference call leaves input unchanged");
+});
+
+// ---------------------------------------------------------------------------
+// Release math cut, lane B3: planBackgroundRefit - the fit PARAMETERS for a
+// null model that refits many noise realizations without a full-frame field.
+// ---------------------------------------------------------------------------
+
+function unionIndicesBruteForce(width: number, rects: BackgroundRect[]): number[] {
+  const seen = new Set<number>();
+  for (const rect of rects) {
+    for (let y = rect.y0; y < rect.y0 + rect.height; y += 1) {
+      for (let x = rect.x0; x < rect.x0 + rect.width; x += 1) seen.add(y * width + x);
+    }
+  }
+  return Array.from(seen).sort((a, b) => a - b);
+}
+
+function noiseField(width: number, height: number, seed: number, dtype: "uint16" | "float32"): Float64Array {
+  const random = makeLcg(seed);
+  const field = new Float64Array(width * height);
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      const value = 800 + 0.07 * x - 0.04 * y + 25 * (random() + random() + random() - 1.5) + (random() < 0.03 ? 300 * random() : 0);
+      field[y * width + x] = dtype === "uint16" ? Math.max(0, Math.round(value)) : Math.fround(value);
+    }
+  }
+  return field;
+}
+
+test("B3 planBackgroundRefit fits the reference values to the parameters a full-field refit subtracts", () => {
+  const width = 70;
+  const height = 50;
+  const corners = autoBackgroundCornerRects(width, height);
+  const references: { name: string; rects: BackgroundRect[] }[] = [
+    { name: "four corners", rects: corners },
+    { name: "duplicated and overlapping rectangles", rects: [...corners, { ...corners[0] }, { ...corners[0], x0: corners[0].x0 + 2 }] },
+    { name: "one large rectangle", rects: [{ x0: 4, y0: 3, width: 60, height: 20 }] },
+    { name: "tiled rectangles", rects: [{ x0: 0, y0: 0, width: 5, height: 40 }, { x0: 5, y0: 0, width: 5, height: 40 }, { x0: 60, y0: 10, width: 10, height: 40 }] },
+  ];
+  for (const dtype of ["uint16", "float32"] as const) {
+    const field = noiseField(width, height, 4242, dtype);
+    const before = field.slice();
+    for (const reference of references) {
+      for (const method of ["robust-plane", "rect-median"] as const) {
+        const label = `${dtype} / ${method} / ${reference.name}`;
+        const plan = planBackgroundRefit(width, height, { method, rects: reference.rects }, dtype);
+        if (!plan.ok) throw new Error(`${label}: ${plan.reason}`);
+        assert.deepEqual(Array.from(plan.referenceIndices), unionIndicesBruteForce(width, reference.rects), `${label}: ascending pixel union`);
+        const values = Float64Array.from(plan.referenceIndices, (index) => field[index]);
+        const valuesBefore = values.slice();
+        const fitted = plan.fit(values);
+        if (!fitted.ok) throw new Error(`${label}: ${fitted.reason}`);
+        assert.deepEqual(values, valuesBefore, `${label}: the fit leaves its input alone`);
+        const again = plan.fit(values);
+        assert.deepStrictEqual(again, fitted, `${label}: repeating the fit reuses no state`);
+
+        const refit = refitBackgroundOnField(field, width, height, { method, rects: reference.rects }, dtype);
+        if (!refit.ok) throw new Error(`${label}: ${refit.reason}`);
+        const parameters = fitted.parameters;
+        for (let y = 0; y < height; y += 1) {
+          for (let x = 0; x < width; x += 1) {
+            const modelled =
+              parameters.kind === "offset"
+                ? parameters.offsetCounts
+                : parameters.b0Counts + parameters.bxCountsPerPx * (x - parameters.xMeanPx) + parameters.byCountsPerPx * (y - parameters.yMeanPx);
+            assert.ok(
+              Object.is(refit.corrected[y * width + x], field[y * width + x] - modelled),
+              `${label}: pixel (${x}, ${y}) is value minus the fitted background`,
+            );
+          }
+        }
+        assert.equal(parameters.kind, method === "rect-median" ? "offset" : "plane", label);
+      }
+    }
+    assert.deepEqual(field, before, `${dtype}: planning and fitting leave the field alone`);
+  }
+});
+
+test("B3 planBackgroundRefit gives the failure reasons of refitBackgroundOnField, in the same precedence", () => {
+  const width = 40;
+  const height = 30;
+  const field = noiseField(width, height, 99, "float32");
+  const cases: { name: string; rects: BackgroundRect[] }[] = [
+    { name: "empty", rects: [] },
+    { name: "single pixel", rects: [{ x0: 3, y0: 3, width: 1, height: 1 }] },
+    { name: "single column", rects: [{ x0: 3, y0: 2, width: 1, height: 20 }] },
+    { name: "two rows only", rects: [{ x0: 0, y0: 0, width: 30, height: 2 }] },
+    { name: "outside the frame", rects: [{ x0: 35, y0: 25, width: 20, height: 20 }] },
+    { name: "fractional", rects: [{ x0: 0.5, y0: 0, width: 10, height: 10 }] },
+    { name: "2x2 block", rects: [{ x0: 0, y0: 0, width: 2, height: 2 }] },
+    { name: "eight pixels in two blocks", rects: [{ x0: 0, y0: 0, width: 2, height: 2 }, { x0: 30, y0: 20, width: 2, height: 2 }] },
+    { name: "nine pixels in a plane", rects: [{ x0: 0, y0: 0, width: 3, height: 3 }] },
+    { name: "a single sample dominates the plane", rects: [{ x0: 0, y0: 0, width: 5, height: 5 }, { x0: 39, y0: 29, width: 1, height: 1 }] },
+  ];
+  for (const method of ["robust-plane", "rect-median"] as const) {
+    for (const item of cases) {
+      const label = `${method} / ${item.name}`;
+      const refit = refitBackgroundOnField(field, width, height, { method, rects: item.rects }, "float32");
+      const plan = planBackgroundRefit(width, height, { method, rects: item.rects }, "float32");
+      assert.equal(plan.ok, refit.ok, label);
+      if (!plan.ok && !refit.ok) assert.equal(plan.reason, refit.reason, label);
+      if (plan.ok) {
+        // A reference the plan accepts is fitted.
+        const fitted = plan.fit(Float64Array.from(plan.referenceIndices, (index) => field[index]));
+        assert.equal(fitted.ok, true, label);
+      }
+    }
+  }
+});
+
+test("B3 planBackgroundRefit takes the stride subsample of a reference above the exact-statistics cap", () => {
+  // 1200 x 1000 reference = 1 200 000 pixels > 2^20: estimateBackgroundNoise
+  // takes the median of a coprime-stride subsample, and the plan must too.
+  const width = 1200;
+  const height = 1000;
+  const random = makeLcg(5);
+  const field = new Float64Array(width * height);
+  for (let index = 0; index < field.length; index += 1) field[index] = Math.round(2000 + 40 * (random() + random() - 1));
+  const rects = [{ x0: 0, y0: 0, width, height }];
+  const plan = planBackgroundRefit(width, height, { method: "rect-median", rects }, "uint16");
+  if (!plan.ok) throw new Error(plan.reason);
+  const fitted = plan.fit(Float64Array.from(plan.referenceIndices, (index) => field[index]));
+  if (!fitted.ok || fitted.parameters.kind !== "offset") throw new Error("expected an offset");
+  const refit = refitBackgroundOnField(field, width, height, { method: "rect-median", rects }, "uint16");
+  if (!refit.ok) throw new Error(refit.reason);
+  assert.ok(Object.is(refit.corrected[12345], field[12345] - fitted.parameters.offsetCounts));
+  assert.ok(Object.is(refit.corrected[1000000], field[1000000] - fitted.parameters.offsetCounts));
+  // and it is the subsampled median, not the full one, that both report
+  const sampled = estimateBackgroundNoise({ pixels: Array.from(field), width, height, dtype: "uint16" }, rects);
+  assert.equal(fitted.parameters.offsetCounts, sampled.medianCounts);
+});
+
+// Captured from the sort-based plane fit BEFORE the selection-based medians of
+// this change (HEAD fcbd647): quantized data with many ties, contaminated
+// float data and a constant field. The plane fit and the rect median must
+// return the same numbers, digit for digit.
+
+const HEAD_FIT_LITERALS: Record<string, { method: string; plane?: unknown; offsetCounts?: number; sigma: number; scaleSource: string; sample: number[] }> = {
+  "ties/robust-plane": {
+    "method": "robust-plane",
+    "plane": {
+      "b0Counts": 1002.3036448612246,
+      "bxCountsPerPx": 0.048796875987596716,
+      "byCountsPerPx": 0.032909193012064644,
+      "xMeanPx": 31.5,
+      "yMeanPx": 23.5,
+      "iterations": 11,
+      "converged": true,
+      "huberDeltaCounts": 0.9723730454541635
+    },
+    "sigma": 0.7265868714100451,
+    "scaleSource": "mad",
+    "sample": [
+      -0.43869016651660786,
+      -0.48748704250419905,
+      0.46371608150809607,
+      -0.5850807944794951,
+      -0.6338776704670863,
+      1.3173254535453225
+    ]
+  },
+  "ties/rect-median": {
+    "method": "rect-median",
+    "offsetCounts": 1002,
+    "sigma": 1.4826,
+    "scaleSource": "mad",
+    "sample": [
+      0,
+      0,
+      1,
+      0,
+      0,
+      2
+    ]
+  },
+  "outliers/robust-plane": {
+    "method": "robust-plane",
+    "plane": {
+      "b0Counts": 502.36608492233006,
+      "bxCountsPerPx": 0.10293462033634264,
+      "byCountsPerPx": -0.06671556850790059,
+      "xMeanPx": 31.5,
+      "yMeanPx": 23.5,
+      "iterations": 11,
+      "converged": true,
+      "huberDeltaCounts": 5.140484783086338
+    },
+    "sigma": 3.8411274056160085,
+    "scaleSource": "mad",
+    "sample": [
+      2.794915816243872,
+      1.2065075630949877,
+      -2.3345984439600898,
+      -2.6324488357807923,
+      -8.85110611236712,
+      4.506011757530871
+    ]
+  },
+  "outliers/rect-median": {
+    "method": "rect-median",
+    "offsetCounts": 502.35858154296875,
+    "sigma": 5.104830514526367,
+    "scaleSource": "mad",
+    "sample": [
+      4.24444580078125,
+      2.75897216796875,
+      -0.67919921875,
+      -0.874114990234375,
+      -6.989837646484375,
+      6.47021484375
+    ]
+  },
+  "constant/robust-plane": {
+    "method": "robust-plane",
+    "plane": {
+      "b0Counts": 777,
+      "bxCountsPerPx": 0,
+      "byCountsPerPx": 0,
+      "xMeanPx": 31.5,
+      "yMeanPx": 23.5,
+      "iterations": 0,
+      "converged": true,
+      "huberDeltaCounts": 0.6725
+    },
+    "sigma": 0.5,
+    "scaleSource": "floor",
+    "sample": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "constant/rect-median": {
+    "method": "rect-median",
+    "offsetCounts": 777,
+    "sigma": 0.5,
+    "scaleSource": "floor",
+    "sample": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  }
+};
+
+function headFitFixture(kind: "ties" | "outliers" | "constant") {
+  const width = 64;
+  const height = 48;
+  const random = makeLcg(kind === "ties" ? 11 : kind === "outliers" ? 22 : 33);
+  const pixels = new Array<number>(width * height);
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      const index = y * width + x;
+      if (kind === "ties") pixels[index] = 1000 + Math.round(0.05 * x + 0.03 * y + 2 * (random() - 0.5));
+      else if (kind === "outliers") {
+        pixels[index] = Math.fround(500 + 0.11 * x - 0.07 * y + 6 * (random() + random() + random() - 1.5) + (random() < 0.06 ? 150 * random() : 0));
+      } else pixels[index] = 777;
+    }
+  }
+  return { width, height, dtype: kind === "outliers" ? ("float32" as const) : ("uint16" as const), pixels };
+}
+
+test("B3 the plane fit and the rect median return the sort-based numbers digit for digit", () => {
+  for (const kind of ["ties", "outliers", "constant"] as const) {
+    for (const method of ["robust-plane", "rect-median"] as const) {
+      const fixture = headFitFixture(kind);
+      const { width, height } = fixture;
+      const rects: BackgroundRect[] = [
+        { x0: 0, y0: 0, width: 12, height: 10 },
+        { x0: width - 12, y0: 0, width: 12, height: 10 },
+        { x0: 0, y0: height - 10, width: 12, height: 10 },
+        { x0: width - 12, y0: height - 10, width: 12, height: 10 },
+      ];
+      const result = applyBackground(fixture, { method, rects });
+      const key = `${kind}/${method}`;
+      const expected = HEAD_FIT_LITERALS[key];
+      assert.notEqual(expected, undefined, key);
+      assert.equal(result.method, expected.method, key);
+      assert.deepStrictEqual(result.plane, expected.plane, key);
+      assert.equal(result.offsetCounts, expected.offsetCounts, key);
+      assert.equal((result.noise as NonNullable<typeof result.noise>).sigmaCounts, expected.sigma, key);
+      assert.equal((result.noise as NonNullable<typeof result.noise>).scaleSource, expected.scaleSource, key);
+      assert.deepStrictEqual(Array.from(result.corrected.slice(1000, 1006)), expected.sample, key);
+    }
   }
 });

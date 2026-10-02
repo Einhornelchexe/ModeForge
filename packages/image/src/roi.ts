@@ -1,3 +1,4 @@
+import { dmath } from "../../core/src/index.ts";
 import type { BackgroundRect } from "./background.ts";
 import {
   APERTURE_ALPHA_CHECK,
@@ -362,7 +363,7 @@ export function suggestRoi(
     // robustComponentPeak cannot leak a non-finite ratio into the logarithm.
     // The condition that does the work is the ratio guard.
     if (Number.isFinite(ratio) && ratio > SUGGESTED_ROI_MIN_PEAK_RATIO) {
-      const denominator = Math.sqrt(2 * Math.log(ratio));
+      const denominator = dmath.sqrt(2 * dmath.log(ratio));
       const derivedX = derivePadding(halfExtentX, denominator, paddingPx);
       const derivedY = derivePadding(halfExtentY, denominator, paddingPx);
       paddingXPx = derivedX.paddingPx;

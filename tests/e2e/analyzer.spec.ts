@@ -9,7 +9,7 @@
 //   "Analyzer" / "Bildanalyse"   T.tabAnalyzer (chrome.ts renderHeader tabs)
 //   "Pick file"                  T.imgPickFile (views/image.ts upload card)
 //   "Run analysis"               T.imgRun (views/image.ts run button)
-//   "D4sigma (ellipse)"          T.imgD4Sigma result tile label (tile helper)
+//   "D4σ (ellipse)"              T.imgD4Sigma result tile label (tile helper)
 //   "suppressed"                 T.imgSuppressed suppressed marker
 //   "Export CSV" / "Export JSON" T.imgExportCsv / T.imgExportJson
 //   "UPLOAD — IMAGE FILE"        T.imgUpload card title
@@ -205,7 +205,15 @@ async function canvasHasIdleBackgroundRectHandles(page: Page): Promise<boolean> 
 }
 
 async function dragFullFrameImage(page: Page, from: { x: number; y: number }, to: { x: number; y: number }, width: number, height: number): Promise<void> {
-  const box = await page.locator("#img-canvas").boundingBox();
+  const canvas = page.locator("#img-canvas");
+  // The preview canvas is taller than the scrolling centre column, so a point
+  // in its lower half can sit below the viewport edge. page.mouse dispatches at
+  // viewport coordinates: a drag that starts off-screen grabs nothing and
+  // silently does nothing, which reads as "the handle does not work". Scroll
+  // the canvas in first and then refuse to drag from a point we cannot reach,
+  // so a geometry problem fails loudly instead of as a wrong measurement.
+  await canvas.scrollIntoViewIfNeeded();
+  const box = await canvas.boundingBox();
   if (!box) throw new Error("image canvas is not laid out");
   const point = (value: { x: number; y: number }) => ({
     x: box.x + (value.x / width) * box.width,
@@ -213,6 +221,19 @@ async function dragFullFrameImage(page: Page, from: { x: number; y: number }, to
   });
   const start = point(from);
   const end = point(to);
+  const viewport = page.viewportSize();
+  if (viewport) {
+    for (const [name, p] of [
+      ["start", start],
+      ["end", end],
+    ] as const) {
+      if (p.x < 0 || p.y < 0 || p.x > viewport.width || p.y > viewport.height) {
+        throw new Error(
+          `drag ${name} (${Math.round(p.x)}, ${Math.round(p.y)}) is outside the ${viewport.width}x${viewport.height} viewport; the canvas box is ${JSON.stringify(box)}`,
+        );
+      }
+    }
+  }
   await page.mouse.move(start.x, start.y);
   await page.mouse.down();
   await page.mouse.move(end.x, end.y);
@@ -243,8 +264,8 @@ async function uploadDarkFrame(page: Page, fixtureName: string): Promise<void> {
 
 async function runAnalysis(page: Page): Promise<Locator> {
   await page.getByRole("button", { name: "Run analysis", exact: true }).click();
-  // Result headline tile labelled "D4sigma (ellipse)" (T.imgD4Sigma).
-  return page.locator(".result-tile").filter({ hasText: "D4sigma (ellipse)" }).locator(".tile-value");
+  // Result headline tile labelled "D4σ (ellipse)" (T.imgD4Sigma).
+  return page.locator(".result-tile").filter({ hasText: "D4σ (ellipse)" }).locator(".tile-value");
 }
 
 async function downloadText(download: Download): Promise<string> {
@@ -292,7 +313,9 @@ test("residual diagnostics show a numeric signed colorbar, relabel modes, and pr
   await expect(ticks).toHaveCount(3);
   const countsTicks = await ticks.allTextContents();
   expect(countsTicks.some((text) => /counts$/.test(text))).toBe(true);
-  expect(countsTicks.some((text) => /^-/.test(text))).toBe(true);
+  // The display layer uses the typographic minus (U+2212); the machine layer
+  // (input fields, CSV) keeps the ASCII hyphen.
+  expect(countsTicks.some((text) => /^[-−]/.test(text))).toBe(true);
 
   await page.locator('button[data-act="img-residual-mode"][data-arg="percent-peak"]').click();
   await expect(page.locator('button[data-act="img-residual-mode"][data-arg="percent-peak"]')).toHaveClass(/active/);
@@ -310,7 +333,7 @@ test("residual diagnostics show a numeric signed colorbar, relabel modes, and pr
   await manualScale.fill("2");
   await expect(manualScale).toHaveValue("2");
   await expect(ticks.first()).toHaveText("2 counts");
-  await expect(ticks.last()).toHaveText("-2 counts");
+  await expect(ticks.last()).toHaveText("−2 counts");
 });
 
 test("flat_zero_noise.tif disables sigma_B residual normalization with its reason", async ({ page }) => {

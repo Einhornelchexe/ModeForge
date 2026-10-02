@@ -78,7 +78,7 @@ test("S17 field-beamline job renders a true mode source through the beamline", (
   assert.equal(job.ok, true);
   if (!job.ok || job.value.kind !== "field-beamline") throw new Error("expected field-beamline");
   const result = job.value.result;
-  // ISO semantics: the beam waist IS the mode's measured waist
+  // Second-moment semantics: the beam waist IS the mode's measured waist
   const w0Expected = 0.25;
   assert.ok(Math.abs(result.probes[0].radiusXmm - w0Expected) / w0Expected < 5e-3, `probe0 ${result.probes[0].radiusXmm}`);
   const envelopeEnd = result.analytical.envelope.radiusXmm.at(-1) ?? Number.NaN;
@@ -100,7 +100,7 @@ test("S17-R2 LG from an elliptical source is fully circularized (envelope and wa
   assert.ok(Math.abs(radii.radiusXmm - radii.radiusYmm) / radii.radiusXmm < 1e-6, "must stay isotropic");
 });
 
-test("S17-R2 field-fresnel mode source uses ISO waist semantics", () => {
+test("S17-R2 field-fresnel mode source uses second-moment waist semantics", () => {
   const job = runHeadlessJob({
     kind: "field-fresnel",
     input: {

@@ -1,4 +1,5 @@
 import type { BackgroundRect } from "./background.ts";
+import { dmath } from "../../core/src/index.ts";
 
 // S18d beam metrics (Plan v5 section 6): the remaining beam figures of merit
 // no other module carries - ellipticity, the enclosed-power radial
@@ -156,7 +157,7 @@ export function computeRadialDistribution(
     const dy = y - centerYPx;
     for (let x = x0; x <= x1; x += 1) {
       const dx = x - centerXPx;
-      const distance = Math.sqrt(dx * dx + dy * dy);
+      const distance = dmath.sqrt(dx * dx + dy * dy);
       if (distance > rMax) rMax = distance;
     }
   }
@@ -183,7 +184,7 @@ export function computeRadialDistribution(
       if (value > 0) {
         totalPositiveCounts += value;
         const dx = x - centerXPx;
-        const distance = Math.sqrt(dx * dx + dy * dy);
+        const distance = dmath.sqrt(dx * dx + dy * dy);
         if (distance <= radiiPx[0]) {
           firstBinSamples.push({ radiusPx: distance, power: value });
         }

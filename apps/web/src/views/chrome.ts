@@ -18,19 +18,21 @@ export function exportProject(): ModeForgeProject {
 export function renderHeader(T: Strings): string {
   const pill =
     S.tab === "field"
-      ? { text: "FIELD JOB · SCALAR DFT", c: "#6FA8F5", bg: "rgba(111,168,245,0.07)", bd: "rgba(111,168,245,0.28)" }
+      ? { text: T.modeBadgeField, c: "#6FA8F5", bg: "rgba(111,168,245,0.07)", bd: "rgba(111,168,245,0.28)" }
       : S.tab === "image"
-        ? { text: "IMG · RAW RENDER", c: "#6FA8F5", bg: "rgba(111,168,245,0.07)", bd: "rgba(111,168,245,0.28)" }
-        : { text: "FAST MODE · PARAXIAL", c: "#5CE1A0", bg: "rgba(92,225,160,0.06)", bd: "rgba(92,225,160,0.25)" };
+        ? { text: T.modeBadgeImage, c: "#6FA8F5", bg: "rgba(111,168,245,0.07)", bd: "rgba(111,168,245,0.28)" }
+        : S.tab === "caustic"
+          ? { text: T.causticHeaderBadge, c: "#6FA8F5", bg: "rgba(111,168,245,0.07)", bd: "rgba(111,168,245,0.28)" }
+        : { text: T.modeBadgeFast, c: "#5CE1A0", bg: "rgba(92,225,160,0.06)", bd: "rgba(92,225,160,0.25)" };
   const tab = (id: string, label: string) =>
     `<button data-act="tab" data-arg="${id}" class="wb-tab${S.tab === id ? " active" : ""}">${esc(label)}</button>`;
   return `
   <div class="wb-header">
-    <a href="./" title="Home / Übersicht" style="display: flex; align-items: center; gap: 11px; text-decoration: none; color: inherit;">
+    <a href="./" class="wb-brand-link" title="${esc(T.homeTooltip)}">
       <div class="wb-logo-box">${logoSvg()}</div>
       <div style="display: flex; align-items: baseline; gap: 8px;">
         <div class="wb-brand-name">ModeForge</div>
-        <div class="wb-brand-tag">v2.1 · HEADLESS CORE</div>
+        <div class="wb-brand-tag">v2.2 · HEADLESS CORE</div>
       </div>
     </a>
 
@@ -39,18 +41,19 @@ export function renderHeader(T: Strings): string {
       ${tab("optimizer", T.tabOptimizer)}
       ${tab("import", T.tabImport)}
       ${tab("fit", T.tabFit)}
+      ${tab("caustic", T.tabCaustic)}
       ${tab("field", T.tabField)}
       ${tab("image", T.tabAnalyzer)}
     </div>
 
-    <div style="flex: 1;"></div>
+    <div class="wb-header-spacer"></div>
 
-    <div style="display: flex; align-items: center; gap: 8px;">
-      <div style="display: flex; align-items: center; gap: 6px; white-space: nowrap; flex: none; font: 500 10.5px 'IBM Plex Mono'; color: ${pill.c}; letter-spacing: 0.08em; border: 1px solid ${pill.bd}; border-radius: 5px; padding: 4px 8px; background: ${pill.bg};">
-        <span style="width: 6px; height: 6px; border-radius: 50%; background: ${pill.c};"></span>
+    <div class="wb-header-actions">
+      <div class="wb-mode-pill" style="color: ${pill.c}; border: 1px solid ${pill.bd}; background: ${pill.bg};">
+        <span class="wb-mode-dot" style="background: ${pill.c};"></span>
         ${esc(pill.text)}
       </div>
-      <a href="guide.html" target="_blank" rel="noopener" class="wb-lang-btn" style="text-decoration: none;" title="Guide / Anleitung">?</a>
+      <a href="guide.html" target="_blank" rel="noopener" class="wb-lang-btn" style="text-decoration: none;" title="${esc(T.guideTooltip)}">${esc(T.guideLink)}</a>
       <div class="wb-lang-seg">
         <button data-act="lang" data-arg="en" class="wb-lang-btn${S.lang === "en" ? " active" : ""}">EN</button>
         <button data-act="lang" data-arg="de" class="wb-lang-btn${S.lang === "de" ? " active" : ""}">DE</button>

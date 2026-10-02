@@ -2,10 +2,10 @@
 
 import { gaussianRadiusAtZ } from "../../../../packages/api/src/index.ts";
 import { computeSim } from "../compute.ts";
-import { esc, fmtMm, sig } from "../format.ts";
+import { esc, fmtFractionPercent, fmtMm, fmtPercent, fmtW, sig, sigRaw, withUnit } from "../format.ts";
 import type { Strings } from "../i18n.ts";
 import { S } from "../store.ts";
-import { bareInput, fieldCol, segBtn, toggle, warnLines } from "./ui.ts";
+import { bareInput, fieldCol, segBtn, toggle, unitInput, warnLines } from "./ui.ts";
 
 export function projectBeamW0(): number {
   const beam = S.project.beam;
@@ -66,7 +66,7 @@ function renderBeamlineMode(T: Strings): string {
   const probeIn = res && res.probes.length > 0 ? res.probes[0] : null;
   const probeOut = res && res.probes.length > 0 ? res.probes[res.probes.length - 1] : null;
   const transmission = probeIn && probeOut && probeIn.power > 0 ? (probeOut.power / probeIn.power) * 100 : 0;
-  const warnRows = [...f.errs, ...(res?.warnings ?? []).map((w) => `${w.code} — ${T.warningDescription(w.code, w.message)}${w.zMm !== undefined ? ` (z ${sig(w.zMm, 4)}mm)` : ""}`)];
+  const warnRows = [...f.errs, ...(res?.warnings ?? []).map((w) => `${w.code} — ${T.warningDescription(w.code, w.message)}${w.zMm !== undefined ? ` (z ${withUnit(sig(w.zMm, 4), "mm")})` : ""}`)];
   const tile = (label: string, value: string, color = "#E7ECF4") =>
     `<div class="mf-card result-tile"><div class="tile-label">${esc(label)}</div><div class="tile-value" style="color: ${color};">${esc(value)}</div></div>`;
 
@@ -95,12 +95,12 @@ function renderBeamlineMode(T: Strings): string {
     const hasSamplingWarning = (res?.warnings ?? []).some((w) => w.code === "FIELD_SAMPLING_LOW" && w.severity === "warning");
     const color = hasSamplingWarning ? "#F2B33D" : hasAperture ? "#6FA8F5" : worst < 0.02 ? "#5CE1A0" : "#F2B33D";
     const note = hasSamplingWarning ? T.analyticNoteSampling : hasAperture ? T.analyticNoteAp : worst < 0.02 ? T.analyticNoteOk : T.analyticNoteBad;
-    const parts = [`${T.fieldVsWord} wx ${fmtMm(probeOut.radiusXmm)} ${T.vsParaxialWord} ${fmtMm(ax)} · Δ ${(relX * 100).toFixed(2)}%`];
-    if (relY !== undefined && ay !== undefined) parts.push(`wy ${fmtMm(probeOut.radiusYmm)} ${T.vsParaxialWord} ${fmtMm(ay)} · Δ ${(relY * 100).toFixed(2)}%`);
+    const parts = [`${T.fieldVsWord} wx ${fmtMm(probeOut.radiusXmm)} ${T.vsParaxialWord} ${fmtMm(ax)} · Δ ${fmtFractionPercent(relX, 3)}`];
+    if (relY !== undefined && ay !== undefined) parts.push(`wy ${fmtMm(probeOut.radiusYmm)} ${T.vsParaxialWord} ${fmtMm(ay)} · Δ ${fmtFractionPercent(relY, 3)}`);
     cross = `
       <div class="mf-card">
         <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 6px; flex-wrap: wrap;">
-          <div class="mf-card-title">${esc(T.crossCheckAtZ)} = ${esc(sig(probeOut.zMm, 4))} mm</div>
+          <div class="mf-card-title">${esc(T.crossCheckAtZ)} = ${esc(withUnit(sig(probeOut.zMm, 4), "mm"))}</div>
           <span style="font: 600 12px 'IBM Plex Mono'; color: ${color};">${esc(parts.join(" · "))}</span>
         </div>
         <div style="font: 400 11px 'Space Grotesk'; color: #97A1B2; line-height: 1.5;">${esc(note)}</div>
@@ -128,11 +128,11 @@ function renderBeamlineMode(T: Strings): string {
           ${(sim.canonical?.components ?? [])
             .map(
               (c) =>
-                `<button data-act="fld-chip" data-arg="${esc(sig(c.endZmm, 6))}" class="btn-dashed">${esc(c.componentId)} · ${esc(sig(c.endZmm, 4))}</button>`,
+                `<button data-act="fld-chip" data-arg="${esc(sigRaw(c.endZmm, 6))}" class="btn-dashed">${esc(c.componentId)} · ${esc(sig(c.endZmm, 4))}</button>`,
             )
             .join("")}
         </div>
-        ${fieldCol(T.probeZ, bareInput("bz", f.bz, { blur: false, placeholder: sig(totalLen, 4) }))}
+        ${fieldCol(T.probeZ, bareInput("bz", f.bz, { blur: false, placeholder: sigRaw(totalLen, 4) }))}
       </div>
 
       <div style="display: flex; flex-direction: column; gap: 8px;">
@@ -163,7 +163,7 @@ function renderBeamlineMode(T: Strings): string {
             </select>
           </div>
         </div>
-        <div class="mf-note">${esc(`${T.extentWord} ±${sig(((Number(f.n) || 48) * (Number(f.dx) || 0.05)) / 2, 3)} mm · ${T.extentCap}`)}</div>
+        <div class="mf-note">${esc(`${T.extentWord} ±${withUnit(sig(((Number(f.n) || 48) * (Number(f.dx) || 0.05)) / 2, 3), "mm")} · ${T.extentCap}`)}</div>
         ${f.sp === "real-sag" ? `<div class="mf-note">${esc(T.sagNote)}</div>` : ""}
       </div>
 
@@ -178,11 +178,11 @@ function renderBeamlineMode(T: Strings): string {
       ${
         probeIn && probeOut
           ? `<div style="display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px;">
-              ${tile(T.powerIn, sig(probeIn.power, 4))}
-              ${tile(T.powerAtZ, sig(probeOut.power, 4))}
-              ${tile("TRANSMISSION", `${sig(transmission, 4)}%`, transmission < 99 ? "#F2B33D" : "#E7ECF4")}
-              ${tile("MOMENT Rx", fmtMm(probeOut.radiusXmm))}
-              ${tile("MOMENT Ry", fmtMm(probeOut.radiusYmm))}
+              ${tile(T.powerIn, fmtW(probeIn.power))}
+              ${tile(T.powerAtZ, fmtW(probeOut.power))}
+              ${tile(T.fieldTransmission, fmtPercent(transmission, 4), transmission < 99 ? "#F2B33D" : "#E7ECF4")}
+              ${tile(T.fieldMomentRx, fmtMm(probeOut.radiusXmm))}
+              ${tile(T.fieldMomentRy, fmtMm(probeOut.radiusYmm))}
             </div>
             ${cross}
             <div style="display: flex; gap: 12px; flex-wrap: wrap;">
@@ -191,12 +191,12 @@ function renderBeamlineMode(T: Strings): string {
                 <canvas id="field-canvas-in" class="field-canvas"></canvas>
               </div>
               <div class="mf-card" style="flex: 1; min-width: 320px;">
-                <div class="mf-card-title" style="margin-bottom: 10px;">${esc(T.probePlane)} (z = ${esc(sig(probeOut.zMm, 4))} mm)</div>
+                <div class="mf-card-title" style="margin-bottom: 10px;">${esc(T.probePlane)} (z = ${esc(withUnit(sig(probeOut.zMm, 4), "mm"))})</div>
                 <canvas id="field-canvas-out" class="field-canvas"></canvas>
               </div>
             </div>
             <div class="mf-note-faint">${esc(T.dftNote)}</div>`
-          : ""
+          : f.busy ? "" : `<div class="mf-empty-hint" data-role="field-empty-hint">${esc(T.fieldEmptyHint)}</div>`
       }
     </div>
   </div>`;
@@ -232,7 +232,7 @@ function renderSourceMode(T: Strings): string {
   }
   const analyticColor = analytic && (analytic.rel < 0.02 || f.apOn) ? (f.apOn ? "#6FA8F5" : "#5CE1A0") : "#F2B33D";
   const analyticNote = f.apOn ? T.analyticNoteAp : analytic && analytic.rel < 0.02 ? T.analyticNoteOk : T.analyticNoteBad;
-  const extent = `${T.extentWord} ±${sig(((Number(f.n) || 48) * (Number(f.dx) || 0.05)) / 2, 3)} mm · ${T.extentCap}`;
+  const extent = `${T.extentWord} ±${withUnit(sig(((Number(f.n) || 48) * (Number(f.dx) || 0.05)) / 2, 3), "mm")} · ${T.extentCap}`;
   const tile = (label: string, value: string, color = "#E7ECF4") =>
     `<div class="mf-card result-tile"><div class="tile-label">${esc(label)}</div><div class="tile-value" style="color: ${color};">${esc(value)}</div></div>`;
 
@@ -255,11 +255,11 @@ function renderSourceMode(T: Strings): string {
           <div class="mf-sec-title">${esc(T.fieldSource)}</div>
           <button data-act="fld-sync" class="btn-dashed" style="font-size: 10px;">${esc(T.useProjectBeam)}</button>
         </div>
-        <div class="mf-note">${esc(T.projectBeamWord)}: λ ${esc(sig(beam.wavelengthUm, 4))} µm · w0 ${esc(fmtMm(projectBeamW0()))}</div>
+        <div class="mf-note">${esc(T.projectBeamWord)}: λ ${esc(withUnit(sig(beam.wavelengthUm, 4), "µm"))} · w0 ${esc(fmtMm(projectBeamW0()))}</div>
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
           ${fieldCol(T.gridN, bareInput("fldN", f.n, { blur: false }))}
           ${fieldCol(T.spacingDx, bareInput("fldDx", f.dx, { blur: false }))}
-          ${fieldCol(T.wavelengthUm, bareInput("fldLambda", f.lambda, { blur: false }))}
+          ${fieldCol(T.wavelengthUm, unitInput("fldLambda", f.lambda, "µm"))}
           ${fieldCol(T.fieldWaist, bareInput("fldWaist", f.waist, { blur: false }))}
         </div>
         <div class="mf-note">${esc(extent)}</div>
@@ -298,18 +298,18 @@ function renderSourceMode(T: Strings): string {
       ${
         res
           ? `<div style="display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px;">
-              ${tile(T.powerIn, sig(res.inputPower, 4))}
-              ${tile(T.powerOut, sig(res.outputPower, 4))}
-              ${tile("TRANSMISSION", `${sig(transmission, 4)}%`, transmission < 99 ? "#F2B33D" : "#E7ECF4")}
-              ${tile("MOMENT Rx", fmtMm(res.momentRadiusXmm))}
-              ${tile("MOMENT Ry", fmtMm(res.momentRadiusYmm))}
+              ${tile(T.powerIn, fmtW(res.inputPower))}
+              ${tile(T.powerOut, fmtW(res.outputPower))}
+              ${tile(T.fieldTransmission, fmtPercent(transmission, 4), transmission < 99 ? "#F2B33D" : "#E7ECF4")}
+              ${tile(T.fieldMomentRx, fmtMm(res.momentRadiusXmm))}
+              ${tile(T.fieldMomentRy, fmtMm(res.momentRadiusYmm))}
             </div>
             ${
               analytic
                 ? `<div class="mf-card">
                     <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 6px;">
                       <div class="mf-card-title">${esc(T.crossCheck)}</div>
-                      <span style="font: 600 12px 'IBM Plex Mono'; color: ${analyticColor};">${esc(T.fieldVsWord)} ${esc(fmtMm(res.momentRadiusXmm))} ${esc(T.vsParaxialWord)} ${esc(fmtMm(analytic.wA))} · Δ ${(analytic.rel * 100).toFixed(2)}%</span>
+                      <span style="font: 600 12px 'IBM Plex Mono'; color: ${analyticColor};">${esc(T.fieldVsWord)} ${esc(fmtMm(res.momentRadiusXmm))} ${esc(T.vsParaxialWord)} ${esc(fmtMm(analytic.wA))} · Δ ${esc(fmtFractionPercent(analytic.rel, 3))}</span>
                     </div>
                     <div style="font: 400 11px 'Space Grotesk'; color: #97A1B2; line-height: 1.5;">${esc(analyticNote)}</div>
                   </div>`

@@ -1,3 +1,10 @@
+import { dmath } from "../../core/src/index.ts";
+
+// Shared scratch for sine/cosine pairs of fit.ts; safe because non-recursive and
+// single-threaded per realm. out[0] carries the sine, out[1] the cosine: read
+// both entries into local consts immediately after each sincos call.
+const FIT_TRIG_SCRATCH = new Float64Array(2);
+
 // Self-contained Levenberg-Marquardt core for beam-profile fits (S18d-A,
 // Plan v5 section 6). Three models are provided: a 1D Gaussian, a rotated
 // elliptical 2D Gaussian with a constant or tilted (affine) background, and
@@ -220,7 +227,7 @@ export const SUPER_GAUSS_N_MAX = 10;
 const HALF_AREA_TWO_PI_LN2 = 2 * Math.PI * Math.LN2;
 // 1D mirror of the half-area argument: the width of the above-half-maximum
 // interval of a 1D Gaussian is 2*sqrt(2*ln(2))*sigma.
-const ONE_D_HALF_WIDTH_FACTOR = 2 * Math.sqrt(2 * Math.LN2);
+const ONE_D_HALF_WIDTH_FACTOR = 2 * dmath.sqrt(2 * Math.LN2);
 const SCALE_FLOOR = 1e-12;
 const EXTENT_FLOOR_PX = 1e-3;
 
@@ -409,7 +416,7 @@ function halfAreaStart(samples: FitSample[]): HalfAreaStart {
   for (const sample of samples) {
     if (sample.value > threshold) halfCount += 1;
   }
-  let sigma0 = Math.sqrt(halfCount / HALF_AREA_TWO_PI_LN2);
+  let sigma0 = dmath.sqrt(halfCount / HALF_AREA_TWO_PI_LN2);
   if (sigma0 < SIGMA_FLOOR_PX) sigma0 = SIGMA_FLOOR_PX;
   return { A0, B0, cx0, cy0, sigma0 };
 }
@@ -541,8 +548,9 @@ function gauss2dKernelAt(raw: number[], tilted: boolean, x: number, y: number): 
   const theta = tilted ? raw[8] : raw[6];
   const dx = x - cx;
   const dy = y - cy;
-  const ca = Math.cos(theta);
-  const sa = Math.sin(theta);
+  dmath.sincos(theta, FIT_TRIG_SCRATCH);
+  const sa = FIT_TRIG_SCRATCH[0]!;
+  const ca = FIT_TRIG_SCRATCH[1]!;
   const u = dx * ca + dy * sa;
   const v = -dx * sa + dy * ca;
   const a1 = Math.abs(s1raw);
@@ -559,7 +567,7 @@ function gauss2dKernelAt(raw: number[], tilted: boolean, x: number, y: number): 
   } else {
     half = 0.5 * (u * u * inv1Sq + v * v * inv2Sq);
   }
-  const g = Math.exp(-half);
+  const g = dmath.exp(-half);
   return { g, u, v, ca, sa, a1, a2, inv1Sq, inv2Sq };
 }
 
@@ -651,8 +659,9 @@ function superGaussKernel(raw: number[], x: number, y: number): SuperGaussKernel
   const n = raw[7];
   const dx = x - cx;
   const dy = y - cy;
-  const ca = Math.cos(theta);
-  const sa = Math.sin(theta);
+  dmath.sincos(theta, FIT_TRIG_SCRATCH);
+  const sa = FIT_TRIG_SCRATCH[0]!;
+  const ca = FIT_TRIG_SCRATCH[1]!;
   const u = dx * ca + dy * sa;
   const v = -dx * sa + dy * ca;
   const w1 = Math.abs(w1raw);
@@ -669,9 +678,9 @@ function superGaussKernel(raw: number[], x: number, y: number): SuperGaussKernel
   } else {
     E = u * u * invW1Sq + v * v * invW2Sq;
   }
-  const g = Math.exp(-2 * Math.pow(E, n));
+  const g = dmath.exp(-2 * dmath.pow(E, n));
   let dgdE = 0;
-  if (Number.isFinite(E) && E > 0) dgdE = -2 * n * Math.pow(E, n - 1) * g;
+  if (Number.isFinite(E) && E > 0) dgdE = -2 * n * dmath.pow(E, n - 1) * g;
   return { g, dgdE, E, u, v, ca, sa, invW1Sq, invW2Sq, invW1Cb, invW2Cb, w1, w2 };
 }
 
@@ -692,7 +701,7 @@ function superGaussJacobian(raw: number[], x: number, y: number, out: number[]):
   out[5] = A * dgdE * (-2 * v * v * invW2Cb) * Math.sign(raw[5]);
   out[6] = A * dgdE * (2 * u * v * (invW1Sq - invW2Sq));
   // dg/dn = -2*g*E^n*ln(E); the E -> 0+ limit of E^n*ln(E) is 0 for n > 0.
-  out[7] = E === 0 || !Number.isFinite(E) ? 0 : -2 * A * g * Math.pow(E, n) * Math.log(E);
+  out[7] = E === 0 || !Number.isFinite(E) ? 0 : -2 * A * g * dmath.pow(E, n) * dmath.log(E);
 }
 
 function gauss1dValue(raw: number[], x: number, _y: number): number {
@@ -701,7 +710,7 @@ function gauss1dValue(raw: number[], x: number, _y: number): number {
   const sAbs = Math.abs(s);
   const d = x - c;
   const half = sAbs > 0 ? (0.5 * d * d) / (sAbs * sAbs) : d === 0 ? 0 : Number.POSITIVE_INFINITY;
-  return raw[1] + raw[0] * Math.exp(-half);
+  return raw[1] + raw[0] * dmath.exp(-half);
 }
 
 function gauss1dJacobian(raw: number[], x: number, _y: number, out: number[]): void {
@@ -713,7 +722,7 @@ function gauss1dJacobian(raw: number[], x: number, _y: number, out: number[]): v
   const invS2 = sAbs > 0 ? 1 / (sAbs * sAbs) : 0;
   const invS3 = sAbs > 0 ? 1 / (sAbs * sAbs * sAbs) : 0;
   const half = sAbs > 0 ? 0.5 * d * d * invS2 : d === 0 ? 0 : Number.POSITIVE_INFINITY;
-  const g = Math.exp(-half);
+  const g = dmath.exp(-half);
   out[0] = g;
   out[1] = 1;
   out[2] = A * g * d * invS2;
@@ -921,7 +930,10 @@ function runLM(
     if (sample.value > dataMax) dataMax = sample.value;
   }
   const dataSpan = dataMax - dataMin;
-  const costFloor = (COST_FLOOR_RELATIVE * dataSpan) ** 2 * nSamples;
+  // Square of the once-evaluated scaled span: the power operator is banned by
+  // the B3 structural rule, and a plain product keeps the identical rounding.
+  const costFloorSpan = COST_FLOOR_RELATIVE * dataSpan;
+  const costFloor = costFloorSpan * costFloorSpan * nSamples;
 
   // Relative size of a SCALED-space step against the current scaled
   // parameters; this is the contract's convergence measure. Delta is in
@@ -1133,7 +1145,7 @@ function runLM(
   }
 
   if (status === null) status = "max_iterations";
-  const residualRmsCounts = raw !== null ? Math.sqrt(cost / nSamples) : null;
+  const residualRmsCounts = raw !== null ? dmath.sqrt(cost / nSamples) : null;
   const residualMaxAbsCounts = raw !== null ? residualState.maxAbs : null;
   return {
     status,
@@ -1169,7 +1181,7 @@ function mapCenter(coord: number, b: number): number {
 function mapSigma(sigma: number, b: number): number {
   if (b <= 1) return sigma;
   const correctedSquared = b * b * sigma * sigma - (b * b - 1) / 12;
-  return Math.sqrt(Math.max(0, correctedSquared));
+  return dmath.sqrt(Math.max(0, correctedSquared));
 }
 
 // Width counterpart of mapSigma: w = 2*sigma implies the variance term is
@@ -1177,7 +1189,7 @@ function mapSigma(sigma: number, b: number): number {
 function mapWidth(width: number, b: number): number {
   if (b <= 1) return width;
   const correctedSquared = b * b * width * width - (b * b - 1) / 3;
-  return Math.sqrt(Math.max(0, correctedSquared));
+  return dmath.sqrt(Math.max(0, correctedSquared));
 }
 
 function gauss2dParamsFromRaw(raw: number[], tilted: boolean, b: number): Gauss2dFitParams {

@@ -19,8 +19,8 @@ const externalRuntimePatterns = [
   /<link\b[^>]*rel=["'][^"']*stylesheet[^"']*["'][^>]*href=["']https?:\/\//i,
   /@import\s+(?:url\()?["']?https?:\/\//i,
 ];
-const directPhysicsImportPattern =
-  /from\s+["'][^"']*packages\/(beams|catalog|core|field|image|materials|optics|optimizer|pulses)\/src\//;
+export const directPhysicsImportPattern =
+  /from\s+["'][^"']*packages\/(?!api\/)[^/"']+\/src\//;
 
 function walk(dir) {
   const files = [];
@@ -87,9 +87,6 @@ const restrictedWordingPatterns = [
 // Expected hits on the current repository; the release hardening pass S18f
 // empties this list except for the impressum entry.
 const restrictedWordingAllowlist = [
-  { path: "packages/api/src/index.ts", label: "upper-triple", expected: 4 },
-  { path: "tests/unit/field-modes.test.ts", label: "upper-triple", expected: 2 },
-  { path: "README.md", label: "upper-triple", expected: 1 },
   { path: "apps/web/impressum.html", label: "norm-adjective", expected: 1 },
 ];
 

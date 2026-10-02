@@ -15,7 +15,7 @@
 // corresponding warning is added. analyzeImage therefore never throws once
 // the input has been validated.
 
-import { warning, type SimulationWarning } from "../../core/src/index.ts";
+import { dmath, warning, type SimulationWarning } from "../../core/src/index.ts";
 import {
   validateImageAnalyzerInput,
   type ImageAnalyzerConfig,
@@ -88,6 +88,10 @@ import {
   WIDTH_SCATTER_WARNING_PERCENT,
 } from "./thresholds.ts";
 import { computeImageWarnings, type ImageProfileResult } from "./warnings.ts";
+
+// Shared scratch for sine/cosine pairs of analyze.ts: safe because
+// non-recursive and single-threaded per realm.
+const ANALYZE_TRIG_SCRATCH = new Float64Array(2);
 
 // S21 stage A: the background model as the CALLER states it. It is the
 // existing BackgroundConfig union plus one sentinel, `{ method: "auto" }`,
@@ -540,7 +544,7 @@ function fallbackAperture(
         thresholdCounts: 0,
         evtThresholdCounts:
           sigmaCounts > 0
-            ? sigmaCounts * (Math.sqrt(2 * Math.log(Math.max(2, scannedPixelCount))) + MULTI_PEAK_EVT_MARGIN)
+            ? sigmaCounts * (dmath.sqrt(2 * dmath.log(Math.max(2, scannedPixelCount))) + MULTI_PEAK_EVT_MARGIN)
             : 0,
         // RAW peak by design (see the header note above).
         peakFloorCounts: MULTI_PEAK_MIN_PEAK_FRACTION * peakCorr,
@@ -772,8 +776,9 @@ function roiAxisFourthMoments(
     sy3 += d2 * d;
     sy4 += d2 * d2;
   }
-  const c = Math.cos(thetaRad);
-  const s = Math.sin(thetaRad);
+  dmath.sincos(thetaRad, ANALYZE_TRIG_SCRATCH);
+  const c = ANALYZE_TRIG_SCRATCH[1]!;
+  const s = ANALYZE_TRIG_SCRATCH[0]!;
   const c2 = c * c;
   const s2 = s * s;
   const dx4 = roi.height * sx4;
@@ -877,8 +882,9 @@ function d4SigmaEllipse(
 }
 
 function pointIsInsideEllipse(x: number, y: number, ellipse: BeamEllipse): boolean {
-  const cos = Math.cos(ellipse.thetaRad);
-  const sin = Math.sin(ellipse.thetaRad);
+  dmath.sincos(ellipse.thetaRad, ANALYZE_TRIG_SCRATCH);
+  const cos = ANALYZE_TRIG_SCRATCH[1]!;
+  const sin = ANALYZE_TRIG_SCRATCH[0]!;
   const dx = x - ellipse.centerXPx;
   const dy = y - ellipse.centerYPx;
   const major = dx * cos + dy * sin;
@@ -899,8 +905,9 @@ function segmentIntersectsEllipse(
 ): boolean {
   // Transform the segment into the ellipse's major/minor coordinate system.
   // The unit-circle equation then gives a quadratic in segment parameter t.
-  const cos = Math.cos(ellipse.thetaRad);
-  const sin = Math.sin(ellipse.thetaRad);
+  dmath.sincos(ellipse.thetaRad, ANALYZE_TRIG_SCRATCH);
+  const cos = ANALYZE_TRIG_SCRATCH[1]!;
+  const sin = ANALYZE_TRIG_SCRATCH[0]!;
   const dx = x0 - ellipse.centerXPx;
   const dy = y0 - ellipse.centerYPx;
   const major0 = dx * cos + dy * sin;
@@ -918,7 +925,7 @@ function segmentIntersectsEllipse(
   if (!(a > 0)) return false;
   const discriminant = b * b - 4 * a * c;
   if (discriminant < 0) return false;
-  const root = Math.sqrt(discriminant);
+  const root = dmath.sqrt(discriminant);
   const t0 = (-b - root) / (2 * a);
   const t1 = (-b + root) / (2 * a);
   return t0 <= 1 && t1 >= 0;
@@ -930,10 +937,11 @@ function segmentIntersectsEllipse(
 // segment/ellipse quadratic. This catches a small ellipse crossing the middle
 // of a long edge without a sampling-density heuristic.
 function backgroundRectIntersectsEllipse(rect: BackgroundRect, ellipse: BeamEllipse): boolean {
-  const cos = Math.cos(ellipse.thetaRad);
-  const sin = Math.sin(ellipse.thetaRad);
-  const extentX = Math.hypot(ellipse.semiMajorPx * cos, ellipse.semiMinorPx * sin);
-  const extentY = Math.hypot(ellipse.semiMajorPx * sin, ellipse.semiMinorPx * cos);
+  dmath.sincos(ellipse.thetaRad, ANALYZE_TRIG_SCRATCH);
+  const cos = ANALYZE_TRIG_SCRATCH[1]!;
+  const sin = ANALYZE_TRIG_SCRATCH[0]!;
+  const extentX = dmath.hypot(ellipse.semiMajorPx * cos, ellipse.semiMinorPx * sin);
+  const extentY = dmath.hypot(ellipse.semiMajorPx * sin, ellipse.semiMinorPx * cos);
   const x1 = rect.x0 + rect.width - 1;
   const y1 = rect.y0 + rect.height - 1;
   if (
@@ -1441,7 +1449,7 @@ export function analyzeImage(input: ImageAnalysisInput): ImageAnalysisResult {
         }
       }
       const inImageSpace = shiftProfileToImageSpace(profile, roi);
-      return profileWithWidths(inImageSpace, noise.sigmaCounts * Math.sqrt(maxContributing));
+      return profileWithWidths(inImageSpace, noise.sigmaCounts * dmath.sqrt(maxContributing));
     } catch {
       return null;
     }
@@ -1824,8 +1832,8 @@ export function analyzeImage(input: ImageAnalysisInput): ImageAnalysisResult {
         Number.isFinite(releasedTheta)
       ) {
         const { sumU4, sumV4 } = roiAxisFourthMoments(roi, centroidXPx, centroidYPx, releasedTheta);
-        const major = (50 * noise.sigmaCounts * Math.sqrt(sumU4)) / (beamPowerCounts * sigmaMajorPx * sigmaMajorPx);
-        const minor = (50 * noise.sigmaCounts * Math.sqrt(sumV4)) / (beamPowerCounts * sigmaMinorPx * sigmaMinorPx);
+        const major = (50 * noise.sigmaCounts * dmath.sqrt(sumU4)) / (beamPowerCounts * sigmaMajorPx * sigmaMajorPx);
+        const minor = (50 * noise.sigmaCounts * dmath.sqrt(sumV4)) / (beamPowerCounts * sigmaMinorPx * sigmaMinorPx);
         if (Number.isFinite(major) && major > 0) expectedMajorPercent = major;
         if (Number.isFinite(minor) && minor > 0) expectedMinorPercent = minor;
       }

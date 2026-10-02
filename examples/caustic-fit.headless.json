@@ -1,0 +1,1665 @@
+{
+  "kind": "caustic-fit",
+  "input": {
+    "schemaVersion": "1",
+    "wavelengthUm": 1.064,
+    "zRefMm": 322.5499699470613,
+    "source": "intrinsic",
+    "fitWeighting": "ols",
+    "calibration": {
+      "pitchX": {
+        "kind": "fixed"
+      },
+      "pitchY": {
+        "kind": "fixed"
+      },
+      "wavelength": {
+        "kind": "fixed"
+      },
+      "zOrigin": {
+        "kind": "fixed"
+      },
+      "zScale": {
+        "kind": "fixed"
+      },
+      "prng": {
+        "name": "mulberry32-v1",
+        "seed": 1
+      }
+    },
+    "groups": [
+      {
+        "groupId": "g0",
+        "zMm": 31.83000200352925,
+        "frames": [
+          {
+            "schemaVersion": "1",
+            "frameId": "f0",
+            "zMm": 31.83000200352925,
+            "widthPx": 512,
+            "heightPx": 512,
+            "dtype": "uint16",
+            "calibration": {
+              "pixelPitchUmX": 3.45,
+              "pixelPitchUmY": 3.45
+            },
+            "mapping": {
+              "swapXY": false,
+              "flipX": false,
+              "flipY": true,
+              "offsetXmm": 0,
+              "offsetYmm": 0,
+              "confirmed": true
+            },
+            "radiometry": {
+              "status": "linear",
+              "channel": "gray",
+              "bitDepth": 16,
+              "iccPresent": false,
+              "cameraLutKnown": true,
+              "detectorLinearityConfirmed": true,
+              "flatFieldStatus": "verified-negligible",
+              "source": "user"
+            },
+            "background": {
+              "method": "corner-median",
+              "degraded": false
+            },
+            "roi": {
+              "rect": {
+                "x0": 0,
+                "y0": 0,
+                "width": 512,
+                "height": 512
+              },
+              "source": "suggested-union",
+              "coverageSigmaX": 5,
+              "coverageSigmaY": 5,
+              "clampedX": false,
+              "clampedY": false,
+              "unionComponentCount": 1
+            },
+            "lab": {
+              "frame": "beamline-xy",
+              "centroidXmm": 0,
+              "centroidYmm": 0,
+              "covXxMm2": 0.010400000000000003,
+              "covYyMm2": 0.010400000000000003,
+              "covXyMm2": 0
+            },
+            "widths": {
+              "wxMm": 0.20396078054371142,
+              "wyMm": 0.20396078054371142,
+              "sxMm2": 0.04160000000000001,
+              "syMm2": 0.04160000000000001,
+              "d4SigmaXmm": 0.40792156108742283,
+              "d4SigmaYmm": 0.40792156108742283
+            },
+            "signal": {
+              "sumCounts": 1000000,
+              "absSumCounts": 1000000,
+              "negativeFraction": 0,
+              "finiteFraction": 1
+            },
+            "noise": {
+              "sigmaBCounts": 4,
+              "scaleSource": "mad",
+              "available": true,
+              "mcRealizations": 64,
+              "decimationFactor": 1,
+              "centroidErrorCovMm2": [
+                0,
+                0,
+                0
+              ],
+              "covBiasMm2": [
+                0,
+                0,
+                0
+              ],
+              "widthScatterPercentX": 0.6,
+              "widthScatterPercentY": 0.6,
+              "sVarianceMm4X": 2.492006400000002e-7,
+              "sVarianceMm4Y": 2.492006400000002e-7,
+              "seed": 99,
+              "prng": "mulberry32-v1"
+            },
+            "sweep": {
+              "status": "usable",
+              "reasons": [],
+              "hadUnclampedExpansion": true,
+              "convergenceX": [],
+              "convergenceY": [],
+              "ringSignalCounts": 0,
+              "ringNullQ99Counts": 1,
+              "ringFarSignalCounts": 0,
+              "ringFarNullQ99Counts": 1,
+              "ringFarClamped": false,
+              "outerExcess": false,
+              "variants": []
+            },
+            "resolution": {
+              "sigmaPxX": 12,
+              "sigmaPxY": 12,
+              "sigmaMinorPx": 12
+            },
+            "truncation": {
+              "boundPercentX": -0.107,
+              "boundPercentY": -0.107
+            },
+            "diagnostics": {
+              "saturated": false,
+              "clipped": false,
+              "edgeTouch": false,
+              "nonFiniteFraction": 0,
+              "beamInBackgroundReference": false,
+              "hotPixelCount": 0,
+              "multiPeak": false
+            },
+            "planeStatus": "usable",
+            "planeReasons": [],
+            "fingerprint": "776dab71584c891edbe3ded6eef34779f4c71c5f225b617549ee8e8c8148e8a6",
+            "warnings": []
+          }
+        ],
+        "weighting": "equal"
+      },
+      {
+        "groupId": "g1",
+        "zMm": 68.16999799647076,
+        "frames": [
+          {
+            "schemaVersion": "1",
+            "frameId": "f1",
+            "zMm": 68.16999799647076,
+            "widthPx": 512,
+            "heightPx": 512,
+            "dtype": "uint16",
+            "calibration": {
+              "pixelPitchUmX": 3.45,
+              "pixelPitchUmY": 3.45
+            },
+            "mapping": {
+              "swapXY": false,
+              "flipX": false,
+              "flipY": true,
+              "offsetXmm": 0,
+              "offsetYmm": 0,
+              "confirmed": true
+            },
+            "radiometry": {
+              "status": "linear",
+              "channel": "gray",
+              "bitDepth": 16,
+              "iccPresent": false,
+              "cameraLutKnown": true,
+              "detectorLinearityConfirmed": true,
+              "flatFieldStatus": "verified-negligible",
+              "source": "user"
+            },
+            "background": {
+              "method": "corner-median",
+              "degraded": false
+            },
+            "roi": {
+              "rect": {
+                "x0": 0,
+                "y0": 0,
+                "width": 512,
+                "height": 512
+              },
+              "source": "suggested-union",
+              "coverageSigmaX": 5,
+              "coverageSigmaY": 5,
+              "clampedX": false,
+              "clampedY": false,
+              "unionComponentCount": 1
+            },
+            "lab": {
+              "frame": "beamline-xy",
+              "centroidXmm": 0,
+              "centroidYmm": 0,
+              "covXxMm2": 0.010400000000000003,
+              "covYyMm2": 0.010400000000000003,
+              "covXyMm2": 0
+            },
+            "widths": {
+              "wxMm": 0.20396078054371142,
+              "wyMm": 0.20396078054371142,
+              "sxMm2": 0.04160000000000001,
+              "syMm2": 0.04160000000000001,
+              "d4SigmaXmm": 0.40792156108742283,
+              "d4SigmaYmm": 0.40792156108742283
+            },
+            "signal": {
+              "sumCounts": 1000000,
+              "absSumCounts": 1000000,
+              "negativeFraction": 0,
+              "finiteFraction": 1
+            },
+            "noise": {
+              "sigmaBCounts": 4,
+              "scaleSource": "mad",
+              "available": true,
+              "mcRealizations": 64,
+              "decimationFactor": 1,
+              "centroidErrorCovMm2": [
+                0,
+                0,
+                0
+              ],
+              "covBiasMm2": [
+                0,
+                0,
+                0
+              ],
+              "widthScatterPercentX": 0.6,
+              "widthScatterPercentY": 0.6,
+              "sVarianceMm4X": 2.492006400000002e-7,
+              "sVarianceMm4Y": 2.492006400000002e-7,
+              "seed": 99,
+              "prng": "mulberry32-v1"
+            },
+            "sweep": {
+              "status": "usable",
+              "reasons": [],
+              "hadUnclampedExpansion": true,
+              "convergenceX": [],
+              "convergenceY": [],
+              "ringSignalCounts": 0,
+              "ringNullQ99Counts": 1,
+              "ringFarSignalCounts": 0,
+              "ringFarNullQ99Counts": 1,
+              "ringFarClamped": false,
+              "outerExcess": false,
+              "variants": []
+            },
+            "resolution": {
+              "sigmaPxX": 12,
+              "sigmaPxY": 12,
+              "sigmaMinorPx": 12
+            },
+            "truncation": {
+              "boundPercentX": -0.107,
+              "boundPercentY": -0.107
+            },
+            "diagnostics": {
+              "saturated": false,
+              "clipped": false,
+              "edgeTouch": false,
+              "nonFiniteFraction": 0,
+              "beamInBackgroundReference": false,
+              "hotPixelCount": 0,
+              "multiPeak": false
+            },
+            "planeStatus": "usable",
+            "planeReasons": [],
+            "fingerprint": "902c60625c0d4caddc8f1ca1e5c0d6e99837f3abf0faf8395cccab66345a4f8f",
+            "warnings": []
+          }
+        ],
+        "weighting": "equal"
+      },
+      {
+        "groupId": "g2",
+        "zMm": -4.5099939894122585,
+        "frames": [
+          {
+            "schemaVersion": "1",
+            "frameId": "f2",
+            "zMm": -4.5099939894122585,
+            "widthPx": 512,
+            "heightPx": 512,
+            "dtype": "uint16",
+            "calibration": {
+              "pixelPitchUmX": 3.45,
+              "pixelPitchUmY": 3.45
+            },
+            "mapping": {
+              "swapXY": false,
+              "flipX": false,
+              "flipY": true,
+              "offsetXmm": 0,
+              "offsetYmm": 0,
+              "confirmed": true
+            },
+            "radiometry": {
+              "status": "linear",
+              "channel": "gray",
+              "bitDepth": 16,
+              "iccPresent": false,
+              "cameraLutKnown": true,
+              "detectorLinearityConfirmed": true,
+              "flatFieldStatus": "verified-negligible",
+              "source": "user"
+            },
+            "background": {
+              "method": "corner-median",
+              "degraded": false
+            },
+            "roi": {
+              "rect": {
+                "x0": 0,
+                "y0": 0,
+                "width": 512,
+                "height": 512
+              },
+              "source": "suggested-union",
+              "coverageSigmaX": 5,
+              "coverageSigmaY": 5,
+              "clampedX": false,
+              "clampedY": false,
+              "unionComponentCount": 1
+            },
+            "lab": {
+              "frame": "beamline-xy",
+              "centroidXmm": 0,
+              "centroidYmm": 0,
+              "covXxMm2": 0.013600000000000004,
+              "covYyMm2": 0.013600000000000004,
+              "covXyMm2": 0
+            },
+            "widths": {
+              "wxMm": 0.23323807579381206,
+              "wyMm": 0.23323807579381206,
+              "sxMm2": 0.05440000000000002,
+              "syMm2": 0.05440000000000002,
+              "d4SigmaXmm": 0.4664761515876241,
+              "d4SigmaYmm": 0.4664761515876241
+            },
+            "signal": {
+              "sumCounts": 1000000,
+              "absSumCounts": 1000000,
+              "negativeFraction": 0,
+              "finiteFraction": 1
+            },
+            "noise": {
+              "sigmaBCounts": 4,
+              "scaleSource": "mad",
+              "available": true,
+              "mcRealizations": 64,
+              "decimationFactor": 1,
+              "centroidErrorCovMm2": [
+                0,
+                0,
+                0
+              ],
+              "covBiasMm2": [
+                0,
+                0,
+                0
+              ],
+              "widthScatterPercentX": 0.6,
+              "widthScatterPercentY": 0.6,
+              "sVarianceMm4X": 4.2614784000000036e-7,
+              "sVarianceMm4Y": 4.2614784000000036e-7,
+              "seed": 99,
+              "prng": "mulberry32-v1"
+            },
+            "sweep": {
+              "status": "usable",
+              "reasons": [],
+              "hadUnclampedExpansion": true,
+              "convergenceX": [],
+              "convergenceY": [],
+              "ringSignalCounts": 0,
+              "ringNullQ99Counts": 1,
+              "ringFarSignalCounts": 0,
+              "ringFarNullQ99Counts": 1,
+              "ringFarClamped": false,
+              "outerExcess": false,
+              "variants": []
+            },
+            "resolution": {
+              "sigmaPxX": 12,
+              "sigmaPxY": 12,
+              "sigmaMinorPx": 12
+            },
+            "truncation": {
+              "boundPercentX": -0.107,
+              "boundPercentY": -0.107
+            },
+            "diagnostics": {
+              "saturated": false,
+              "clipped": false,
+              "edgeTouch": false,
+              "nonFiniteFraction": 0,
+              "beamInBackgroundReference": false,
+              "hotPixelCount": 0,
+              "multiPeak": false
+            },
+            "planeStatus": "usable",
+            "planeReasons": [],
+            "fingerprint": "c17fbe0697550c07897dd809127c56daebb266f078970840ee030fba67f39229",
+            "warnings": []
+          }
+        ],
+        "weighting": "equal"
+      },
+      {
+        "groupId": "g3",
+        "zMm": 104.50999398941227,
+        "frames": [
+          {
+            "schemaVersion": "1",
+            "frameId": "f3",
+            "zMm": 104.50999398941227,
+            "widthPx": 512,
+            "heightPx": 512,
+            "dtype": "uint16",
+            "calibration": {
+              "pixelPitchUmX": 3.45,
+              "pixelPitchUmY": 3.45
+            },
+            "mapping": {
+              "swapXY": false,
+              "flipX": false,
+              "flipY": true,
+              "offsetXmm": 0,
+              "offsetYmm": 0,
+              "confirmed": true
+            },
+            "radiometry": {
+              "status": "linear",
+              "channel": "gray",
+              "bitDepth": 16,
+              "iccPresent": false,
+              "cameraLutKnown": true,
+              "detectorLinearityConfirmed": true,
+              "flatFieldStatus": "verified-negligible",
+              "source": "user"
+            },
+            "background": {
+              "method": "corner-median",
+              "degraded": false
+            },
+            "roi": {
+              "rect": {
+                "x0": 0,
+                "y0": 0,
+                "width": 512,
+                "height": 512
+              },
+              "source": "suggested-union",
+              "coverageSigmaX": 5,
+              "coverageSigmaY": 5,
+              "clampedX": false,
+              "clampedY": false,
+              "unionComponentCount": 1
+            },
+            "lab": {
+              "frame": "beamline-xy",
+              "centroidXmm": 0,
+              "centroidYmm": 0,
+              "covXxMm2": 0.013600000000000004,
+              "covYyMm2": 0.013600000000000004,
+              "covXyMm2": 0
+            },
+            "widths": {
+              "wxMm": 0.23323807579381206,
+              "wyMm": 0.23323807579381206,
+              "sxMm2": 0.05440000000000002,
+              "syMm2": 0.05440000000000002,
+              "d4SigmaXmm": 0.4664761515876241,
+              "d4SigmaYmm": 0.4664761515876241
+            },
+            "signal": {
+              "sumCounts": 1000000,
+              "absSumCounts": 1000000,
+              "negativeFraction": 0,
+              "finiteFraction": 1
+            },
+            "noise": {
+              "sigmaBCounts": 4,
+              "scaleSource": "mad",
+              "available": true,
+              "mcRealizations": 64,
+              "decimationFactor": 1,
+              "centroidErrorCovMm2": [
+                0,
+                0,
+                0
+              ],
+              "covBiasMm2": [
+                0,
+                0,
+                0
+              ],
+              "widthScatterPercentX": 0.6,
+              "widthScatterPercentY": 0.6,
+              "sVarianceMm4X": 4.2614784000000036e-7,
+              "sVarianceMm4Y": 4.2614784000000036e-7,
+              "seed": 99,
+              "prng": "mulberry32-v1"
+            },
+            "sweep": {
+              "status": "usable",
+              "reasons": [],
+              "hadUnclampedExpansion": true,
+              "convergenceX": [],
+              "convergenceY": [],
+              "ringSignalCounts": 0,
+              "ringNullQ99Counts": 1,
+              "ringFarSignalCounts": 0,
+              "ringFarNullQ99Counts": 1,
+              "ringFarClamped": false,
+              "outerExcess": false,
+              "variants": []
+            },
+            "resolution": {
+              "sigmaPxX": 12,
+              "sigmaPxY": 12,
+              "sigmaMinorPx": 12
+            },
+            "truncation": {
+              "boundPercentX": -0.107,
+              "boundPercentY": -0.107
+            },
+            "diagnostics": {
+              "saturated": false,
+              "clipped": false,
+              "edgeTouch": false,
+              "nonFiniteFraction": 0,
+              "beamInBackgroundReference": false,
+              "hotPixelCount": 0,
+              "multiPeak": false
+            },
+            "planeStatus": "usable",
+            "planeReasons": [],
+            "fingerprint": "e8cd0a49b44fc48ab3068338bd39e03f4c0263cad9b544b75d080c99a820856d",
+            "warnings": []
+          }
+        ],
+        "weighting": "equal"
+      },
+      {
+        "groupId": "g4",
+        "zMm": -40.84998998235376,
+        "frames": [
+          {
+            "schemaVersion": "1",
+            "frameId": "f4",
+            "zMm": -40.84998998235376,
+            "widthPx": 512,
+            "heightPx": 512,
+            "dtype": "uint16",
+            "calibration": {
+              "pixelPitchUmX": 3.45,
+              "pixelPitchUmY": 3.45
+            },
+            "mapping": {
+              "swapXY": false,
+              "flipX": false,
+              "flipY": true,
+              "offsetXmm": 0,
+              "offsetYmm": 0,
+              "confirmed": true
+            },
+            "radiometry": {
+              "status": "linear",
+              "channel": "gray",
+              "bitDepth": 16,
+              "iccPresent": false,
+              "cameraLutKnown": true,
+              "detectorLinearityConfirmed": true,
+              "flatFieldStatus": "verified-negligible",
+              "source": "user"
+            },
+            "background": {
+              "method": "corner-median",
+              "degraded": false
+            },
+            "roi": {
+              "rect": {
+                "x0": 0,
+                "y0": 0,
+                "width": 512,
+                "height": 512
+              },
+              "source": "suggested-union",
+              "coverageSigmaX": 5,
+              "coverageSigmaY": 5,
+              "clampedX": false,
+              "clampedY": false,
+              "unionComponentCount": 1
+            },
+            "lab": {
+              "frame": "beamline-xy",
+              "centroidXmm": 0,
+              "centroidYmm": 0,
+              "covXxMm2": 0.020000000000000004,
+              "covYyMm2": 0.020000000000000004,
+              "covXyMm2": 0
+            },
+            "widths": {
+              "wxMm": 0.28284271247461906,
+              "wyMm": 0.28284271247461906,
+              "sxMm2": 0.08000000000000002,
+              "syMm2": 0.08000000000000002,
+              "d4SigmaXmm": 0.5656854249492381,
+              "d4SigmaYmm": 0.5656854249492381
+            },
+            "signal": {
+              "sumCounts": 1000000,
+              "absSumCounts": 1000000,
+              "negativeFraction": 0,
+              "finiteFraction": 1
+            },
+            "noise": {
+              "sigmaBCounts": 4,
+              "scaleSource": "mad",
+              "available": true,
+              "mcRealizations": 64,
+              "decimationFactor": 1,
+              "centroidErrorCovMm2": [
+                0,
+                0,
+                0
+              ],
+              "covBiasMm2": [
+                0,
+                0,
+                0
+              ],
+              "widthScatterPercentX": 0.6,
+              "widthScatterPercentY": 0.6,
+              "sVarianceMm4X": 9.216000000000004e-7,
+              "sVarianceMm4Y": 9.216000000000004e-7,
+              "seed": 99,
+              "prng": "mulberry32-v1"
+            },
+            "sweep": {
+              "status": "usable",
+              "reasons": [],
+              "hadUnclampedExpansion": true,
+              "convergenceX": [],
+              "convergenceY": [],
+              "ringSignalCounts": 0,
+              "ringNullQ99Counts": 1,
+              "ringFarSignalCounts": 0,
+              "ringFarNullQ99Counts": 1,
+              "ringFarClamped": false,
+              "outerExcess": false,
+              "variants": []
+            },
+            "resolution": {
+              "sigmaPxX": 12,
+              "sigmaPxY": 12,
+              "sigmaMinorPx": 12
+            },
+            "truncation": {
+              "boundPercentX": -0.107,
+              "boundPercentY": -0.107
+            },
+            "diagnostics": {
+              "saturated": false,
+              "clipped": false,
+              "edgeTouch": false,
+              "nonFiniteFraction": 0,
+              "beamInBackgroundReference": false,
+              "hotPixelCount": 0,
+              "multiPeak": false
+            },
+            "planeStatus": "usable",
+            "planeReasons": [],
+            "fingerprint": "954ff0f689b1d996f80acf70c99c1fc5d1418dd91efff6490a1cac20d94e826f",
+            "warnings": []
+          }
+        ],
+        "weighting": "equal"
+      },
+      {
+        "groupId": "g5",
+        "zMm": 140.84998998235375,
+        "frames": [
+          {
+            "schemaVersion": "1",
+            "frameId": "f5",
+            "zMm": 140.84998998235375,
+            "widthPx": 512,
+            "heightPx": 512,
+            "dtype": "uint16",
+            "calibration": {
+              "pixelPitchUmX": 3.45,
+              "pixelPitchUmY": 3.45
+            },
+            "mapping": {
+              "swapXY": false,
+              "flipX": false,
+              "flipY": true,
+              "offsetXmm": 0,
+              "offsetYmm": 0,
+              "confirmed": true
+            },
+            "radiometry": {
+              "status": "linear",
+              "channel": "gray",
+              "bitDepth": 16,
+              "iccPresent": false,
+              "cameraLutKnown": true,
+              "detectorLinearityConfirmed": true,
+              "flatFieldStatus": "verified-negligible",
+              "source": "user"
+            },
+            "background": {
+              "method": "corner-median",
+              "degraded": false
+            },
+            "roi": {
+              "rect": {
+                "x0": 0,
+                "y0": 0,
+                "width": 512,
+                "height": 512
+              },
+              "source": "suggested-union",
+              "coverageSigmaX": 5,
+              "coverageSigmaY": 5,
+              "clampedX": false,
+              "clampedY": false,
+              "unionComponentCount": 1
+            },
+            "lab": {
+              "frame": "beamline-xy",
+              "centroidXmm": 0,
+              "centroidYmm": 0,
+              "covXxMm2": 0.020000000000000004,
+              "covYyMm2": 0.020000000000000004,
+              "covXyMm2": 0
+            },
+            "widths": {
+              "wxMm": 0.28284271247461906,
+              "wyMm": 0.28284271247461906,
+              "sxMm2": 0.08000000000000002,
+              "syMm2": 0.08000000000000002,
+              "d4SigmaXmm": 0.5656854249492381,
+              "d4SigmaYmm": 0.5656854249492381
+            },
+            "signal": {
+              "sumCounts": 1000000,
+              "absSumCounts": 1000000,
+              "negativeFraction": 0,
+              "finiteFraction": 1
+            },
+            "noise": {
+              "sigmaBCounts": 4,
+              "scaleSource": "mad",
+              "available": true,
+              "mcRealizations": 64,
+              "decimationFactor": 1,
+              "centroidErrorCovMm2": [
+                0,
+                0,
+                0
+              ],
+              "covBiasMm2": [
+                0,
+                0,
+                0
+              ],
+              "widthScatterPercentX": 0.6,
+              "widthScatterPercentY": 0.6,
+              "sVarianceMm4X": 9.216000000000004e-7,
+              "sVarianceMm4Y": 9.216000000000004e-7,
+              "seed": 99,
+              "prng": "mulberry32-v1"
+            },
+            "sweep": {
+              "status": "usable",
+              "reasons": [],
+              "hadUnclampedExpansion": true,
+              "convergenceX": [],
+              "convergenceY": [],
+              "ringSignalCounts": 0,
+              "ringNullQ99Counts": 1,
+              "ringFarSignalCounts": 0,
+              "ringFarNullQ99Counts": 1,
+              "ringFarClamped": false,
+              "outerExcess": false,
+              "variants": []
+            },
+            "resolution": {
+              "sigmaPxX": 12,
+              "sigmaPxY": 12,
+              "sigmaMinorPx": 12
+            },
+            "truncation": {
+              "boundPercentX": -0.107,
+              "boundPercentY": -0.107
+            },
+            "diagnostics": {
+              "saturated": false,
+              "clipped": false,
+              "edgeTouch": false,
+              "nonFiniteFraction": 0,
+              "beamInBackgroundReference": false,
+              "hotPixelCount": 0,
+              "multiPeak": false
+            },
+            "planeStatus": "usable",
+            "planeReasons": [],
+            "fingerprint": "8b450e91d377dd2c5f5dcf34e33b8dd57d5ea32679e3d4423874d457b920768a",
+            "warnings": []
+          }
+        ],
+        "weighting": "equal"
+      },
+      {
+        "groupId": "g6",
+        "zMm": -131.69997996470752,
+        "frames": [
+          {
+            "schemaVersion": "1",
+            "frameId": "f6",
+            "zMm": -131.69997996470752,
+            "widthPx": 512,
+            "heightPx": 512,
+            "dtype": "uint16",
+            "calibration": {
+              "pixelPitchUmX": 3.45,
+              "pixelPitchUmY": 3.45
+            },
+            "mapping": {
+              "swapXY": false,
+              "flipX": false,
+              "flipY": true,
+              "offsetXmm": 0,
+              "offsetYmm": 0,
+              "confirmed": true
+            },
+            "radiometry": {
+              "status": "linear",
+              "channel": "gray",
+              "bitDepth": 16,
+              "iccPresent": false,
+              "cameraLutKnown": true,
+              "detectorLinearityConfirmed": true,
+              "flatFieldStatus": "verified-negligible",
+              "source": "user"
+            },
+            "background": {
+              "method": "corner-median",
+              "degraded": false
+            },
+            "roi": {
+              "rect": {
+                "x0": 0,
+                "y0": 0,
+                "width": 512,
+                "height": 512
+              },
+              "source": "suggested-union",
+              "coverageSigmaX": 5,
+              "coverageSigmaY": 5,
+              "clampedX": false,
+              "clampedY": false,
+              "unionComponentCount": 1
+            },
+            "lab": {
+              "frame": "beamline-xy",
+              "centroidXmm": 0,
+              "centroidYmm": 0,
+              "covXxMm2": 0.05000000000000001,
+              "covYyMm2": 0.05000000000000001,
+              "covXyMm2": 0
+            },
+            "widths": {
+              "wxMm": 0.447213595499958,
+              "wyMm": 0.447213595499958,
+              "sxMm2": 0.20000000000000004,
+              "syMm2": 0.20000000000000004,
+              "d4SigmaXmm": 0.894427190999916,
+              "d4SigmaYmm": 0.894427190999916
+            },
+            "signal": {
+              "sumCounts": 1000000,
+              "absSumCounts": 1000000,
+              "negativeFraction": 0,
+              "finiteFraction": 1
+            },
+            "noise": {
+              "sigmaBCounts": 4,
+              "scaleSource": "mad",
+              "available": true,
+              "mcRealizations": 64,
+              "decimationFactor": 1,
+              "centroidErrorCovMm2": [
+                0,
+                0,
+                0
+              ],
+              "covBiasMm2": [
+                0,
+                0,
+                0
+              ],
+              "widthScatterPercentX": 0.6,
+              "widthScatterPercentY": 0.6,
+              "sVarianceMm4X": 0.000005760000000000003,
+              "sVarianceMm4Y": 0.000005760000000000003,
+              "seed": 99,
+              "prng": "mulberry32-v1"
+            },
+            "sweep": {
+              "status": "usable",
+              "reasons": [],
+              "hadUnclampedExpansion": true,
+              "convergenceX": [],
+              "convergenceY": [],
+              "ringSignalCounts": 0,
+              "ringNullQ99Counts": 1,
+              "ringFarSignalCounts": 0,
+              "ringFarNullQ99Counts": 1,
+              "ringFarClamped": false,
+              "outerExcess": false,
+              "variants": []
+            },
+            "resolution": {
+              "sigmaPxX": 12,
+              "sigmaPxY": 12,
+              "sigmaMinorPx": 12
+            },
+            "truncation": {
+              "boundPercentX": -0.107,
+              "boundPercentY": -0.107
+            },
+            "diagnostics": {
+              "saturated": false,
+              "clipped": false,
+              "edgeTouch": false,
+              "nonFiniteFraction": 0,
+              "beamInBackgroundReference": false,
+              "hotPixelCount": 0,
+              "multiPeak": false
+            },
+            "planeStatus": "usable",
+            "planeReasons": [],
+            "fingerprint": "27a8edff48cba68570f4b3a7b1eff47070a5c49f576df13f1be9bf82ce5e20cb",
+            "warnings": []
+          }
+        ],
+        "weighting": "equal"
+      },
+      {
+        "groupId": "g7",
+        "zMm": 231.69997996470752,
+        "frames": [
+          {
+            "schemaVersion": "1",
+            "frameId": "f7",
+            "zMm": 231.69997996470752,
+            "widthPx": 512,
+            "heightPx": 512,
+            "dtype": "uint16",
+            "calibration": {
+              "pixelPitchUmX": 3.45,
+              "pixelPitchUmY": 3.45
+            },
+            "mapping": {
+              "swapXY": false,
+              "flipX": false,
+              "flipY": true,
+              "offsetXmm": 0,
+              "offsetYmm": 0,
+              "confirmed": true
+            },
+            "radiometry": {
+              "status": "linear",
+              "channel": "gray",
+              "bitDepth": 16,
+              "iccPresent": false,
+              "cameraLutKnown": true,
+              "detectorLinearityConfirmed": true,
+              "flatFieldStatus": "verified-negligible",
+              "source": "user"
+            },
+            "background": {
+              "method": "corner-median",
+              "degraded": false
+            },
+            "roi": {
+              "rect": {
+                "x0": 0,
+                "y0": 0,
+                "width": 512,
+                "height": 512
+              },
+              "source": "suggested-union",
+              "coverageSigmaX": 5,
+              "coverageSigmaY": 5,
+              "clampedX": false,
+              "clampedY": false,
+              "unionComponentCount": 1
+            },
+            "lab": {
+              "frame": "beamline-xy",
+              "centroidXmm": 0,
+              "centroidYmm": 0,
+              "covXxMm2": 0.05000000000000002,
+              "covYyMm2": 0.05000000000000002,
+              "covXyMm2": 0
+            },
+            "widths": {
+              "wxMm": 0.44721359549995804,
+              "wyMm": 0.44721359549995804,
+              "sxMm2": 0.20000000000000007,
+              "syMm2": 0.20000000000000007,
+              "d4SigmaXmm": 0.8944271909999161,
+              "d4SigmaYmm": 0.8944271909999161
+            },
+            "signal": {
+              "sumCounts": 1000000,
+              "absSumCounts": 1000000,
+              "negativeFraction": 0,
+              "finiteFraction": 1
+            },
+            "noise": {
+              "sigmaBCounts": 4,
+              "scaleSource": "mad",
+              "available": true,
+              "mcRealizations": 64,
+              "decimationFactor": 1,
+              "centroidErrorCovMm2": [
+                0,
+                0,
+                0
+              ],
+              "covBiasMm2": [
+                0,
+                0,
+                0
+              ],
+              "widthScatterPercentX": 0.6,
+              "widthScatterPercentY": 0.6,
+              "sVarianceMm4X": 0.000005760000000000003,
+              "sVarianceMm4Y": 0.000005760000000000003,
+              "seed": 99,
+              "prng": "mulberry32-v1"
+            },
+            "sweep": {
+              "status": "usable",
+              "reasons": [],
+              "hadUnclampedExpansion": true,
+              "convergenceX": [],
+              "convergenceY": [],
+              "ringSignalCounts": 0,
+              "ringNullQ99Counts": 1,
+              "ringFarSignalCounts": 0,
+              "ringFarNullQ99Counts": 1,
+              "ringFarClamped": false,
+              "outerExcess": false,
+              "variants": []
+            },
+            "resolution": {
+              "sigmaPxX": 12,
+              "sigmaPxY": 12,
+              "sigmaMinorPx": 12
+            },
+            "truncation": {
+              "boundPercentX": -0.107,
+              "boundPercentY": -0.107
+            },
+            "diagnostics": {
+              "saturated": false,
+              "clipped": false,
+              "edgeTouch": false,
+              "nonFiniteFraction": 0,
+              "beamInBackgroundReference": false,
+              "hotPixelCount": 0,
+              "multiPeak": false
+            },
+            "planeStatus": "usable",
+            "planeReasons": [],
+            "fingerprint": "fe99af4cd2368fc61755fc1ff9040ae26a5ed0c18126c12e2be3047c7afeb300",
+            "warnings": []
+          }
+        ],
+        "weighting": "equal"
+      },
+      {
+        "groupId": "g8",
+        "zMm": -177.1249749558844,
+        "frames": [
+          {
+            "schemaVersion": "1",
+            "frameId": "f8",
+            "zMm": -177.1249749558844,
+            "widthPx": 512,
+            "heightPx": 512,
+            "dtype": "uint16",
+            "calibration": {
+              "pixelPitchUmX": 3.45,
+              "pixelPitchUmY": 3.45
+            },
+            "mapping": {
+              "swapXY": false,
+              "flipX": false,
+              "flipY": true,
+              "offsetXmm": 0,
+              "offsetYmm": 0,
+              "confirmed": true
+            },
+            "radiometry": {
+              "status": "linear",
+              "channel": "gray",
+              "bitDepth": 16,
+              "iccPresent": false,
+              "cameraLutKnown": true,
+              "detectorLinearityConfirmed": true,
+              "flatFieldStatus": "verified-negligible",
+              "source": "user"
+            },
+            "background": {
+              "method": "corner-median",
+              "degraded": false
+            },
+            "roi": {
+              "rect": {
+                "x0": 0,
+                "y0": 0,
+                "width": 512,
+                "height": 512
+              },
+              "source": "suggested-union",
+              "coverageSigmaX": 5,
+              "coverageSigmaY": 5,
+              "clampedX": false,
+              "clampedY": false,
+              "unionComponentCount": 1
+            },
+            "lab": {
+              "frame": "beamline-xy",
+              "centroidXmm": 0,
+              "centroidYmm": 0,
+              "covXxMm2": 0.07250000000000001,
+              "covYyMm2": 0.07250000000000001,
+              "covXyMm2": 0
+            },
+            "widths": {
+              "wxMm": 0.5385164807134505,
+              "wyMm": 0.5385164807134505,
+              "sxMm2": 0.29000000000000004,
+              "syMm2": 0.29000000000000004,
+              "d4SigmaXmm": 1.077032961426901,
+              "d4SigmaYmm": 1.077032961426901
+            },
+            "signal": {
+              "sumCounts": 1000000,
+              "absSumCounts": 1000000,
+              "negativeFraction": 0,
+              "finiteFraction": 1
+            },
+            "noise": {
+              "sigmaBCounts": 4,
+              "scaleSource": "mad",
+              "available": true,
+              "mcRealizations": 64,
+              "decimationFactor": 1,
+              "centroidErrorCovMm2": [
+                0,
+                0,
+                0
+              ],
+              "covBiasMm2": [
+                0,
+                0,
+                0
+              ],
+              "widthScatterPercentX": 0.6,
+              "widthScatterPercentY": 0.6,
+              "sVarianceMm4X": 0.000012110400000000004,
+              "sVarianceMm4Y": 0.000012110400000000004,
+              "seed": 99,
+              "prng": "mulberry32-v1"
+            },
+            "sweep": {
+              "status": "usable",
+              "reasons": [],
+              "hadUnclampedExpansion": true,
+              "convergenceX": [],
+              "convergenceY": [],
+              "ringSignalCounts": 0,
+              "ringNullQ99Counts": 1,
+              "ringFarSignalCounts": 0,
+              "ringFarNullQ99Counts": 1,
+              "ringFarClamped": false,
+              "outerExcess": false,
+              "variants": []
+            },
+            "resolution": {
+              "sigmaPxX": 12,
+              "sigmaPxY": 12,
+              "sigmaMinorPx": 12
+            },
+            "truncation": {
+              "boundPercentX": -0.107,
+              "boundPercentY": -0.107
+            },
+            "diagnostics": {
+              "saturated": false,
+              "clipped": false,
+              "edgeTouch": false,
+              "nonFiniteFraction": 0,
+              "beamInBackgroundReference": false,
+              "hotPixelCount": 0,
+              "multiPeak": false
+            },
+            "planeStatus": "usable",
+            "planeReasons": [],
+            "fingerprint": "ccaf0374bf0e20cdeaa6075fcd9d453011eb601d734cfaf2ca8aea4882bc9192",
+            "warnings": []
+          }
+        ],
+        "weighting": "equal"
+      },
+      {
+        "groupId": "g9",
+        "zMm": 277.1249749558844,
+        "frames": [
+          {
+            "schemaVersion": "1",
+            "frameId": "f9",
+            "zMm": 277.1249749558844,
+            "widthPx": 512,
+            "heightPx": 512,
+            "dtype": "uint16",
+            "calibration": {
+              "pixelPitchUmX": 3.45,
+              "pixelPitchUmY": 3.45
+            },
+            "mapping": {
+              "swapXY": false,
+              "flipX": false,
+              "flipY": true,
+              "offsetXmm": 0,
+              "offsetYmm": 0,
+              "confirmed": true
+            },
+            "radiometry": {
+              "status": "linear",
+              "channel": "gray",
+              "bitDepth": 16,
+              "iccPresent": false,
+              "cameraLutKnown": true,
+              "detectorLinearityConfirmed": true,
+              "flatFieldStatus": "verified-negligible",
+              "source": "user"
+            },
+            "background": {
+              "method": "corner-median",
+              "degraded": false
+            },
+            "roi": {
+              "rect": {
+                "x0": 0,
+                "y0": 0,
+                "width": 512,
+                "height": 512
+              },
+              "source": "suggested-union",
+              "coverageSigmaX": 5,
+              "coverageSigmaY": 5,
+              "clampedX": false,
+              "clampedY": false,
+              "unionComponentCount": 1
+            },
+            "lab": {
+              "frame": "beamline-xy",
+              "centroidXmm": 0,
+              "centroidYmm": 0,
+              "covXxMm2": 0.07250000000000002,
+              "covYyMm2": 0.07250000000000002,
+              "covXyMm2": 0
+            },
+            "widths": {
+              "wxMm": 0.5385164807134505,
+              "wyMm": 0.5385164807134505,
+              "sxMm2": 0.2900000000000001,
+              "syMm2": 0.2900000000000001,
+              "d4SigmaXmm": 1.077032961426901,
+              "d4SigmaYmm": 1.077032961426901
+            },
+            "signal": {
+              "sumCounts": 1000000,
+              "absSumCounts": 1000000,
+              "negativeFraction": 0,
+              "finiteFraction": 1
+            },
+            "noise": {
+              "sigmaBCounts": 4,
+              "scaleSource": "mad",
+              "available": true,
+              "mcRealizations": 64,
+              "decimationFactor": 1,
+              "centroidErrorCovMm2": [
+                0,
+                0,
+                0
+              ],
+              "covBiasMm2": [
+                0,
+                0,
+                0
+              ],
+              "widthScatterPercentX": 0.6,
+              "widthScatterPercentY": 0.6,
+              "sVarianceMm4X": 0.000012110400000000009,
+              "sVarianceMm4Y": 0.000012110400000000009,
+              "seed": 99,
+              "prng": "mulberry32-v1"
+            },
+            "sweep": {
+              "status": "usable",
+              "reasons": [],
+              "hadUnclampedExpansion": true,
+              "convergenceX": [],
+              "convergenceY": [],
+              "ringSignalCounts": 0,
+              "ringNullQ99Counts": 1,
+              "ringFarSignalCounts": 0,
+              "ringFarNullQ99Counts": 1,
+              "ringFarClamped": false,
+              "outerExcess": false,
+              "variants": []
+            },
+            "resolution": {
+              "sigmaPxX": 12,
+              "sigmaPxY": 12,
+              "sigmaMinorPx": 12
+            },
+            "truncation": {
+              "boundPercentX": -0.107,
+              "boundPercentY": -0.107
+            },
+            "diagnostics": {
+              "saturated": false,
+              "clipped": false,
+              "edgeTouch": false,
+              "nonFiniteFraction": 0,
+              "beamInBackgroundReference": false,
+              "hotPixelCount": 0,
+              "multiPeak": false
+            },
+            "planeStatus": "usable",
+            "planeReasons": [],
+            "fingerprint": "653431ff0d6ca0de67e37f55495e58bd37f487fb6610b09bc97925b18eb02745",
+            "warnings": []
+          }
+        ],
+        "weighting": "equal"
+      },
+      {
+        "groupId": "g10",
+        "zMm": -222.5499699470613,
+        "frames": [
+          {
+            "schemaVersion": "1",
+            "frameId": "f10",
+            "zMm": -222.5499699470613,
+            "widthPx": 512,
+            "heightPx": 512,
+            "dtype": "uint16",
+            "calibration": {
+              "pixelPitchUmX": 3.45,
+              "pixelPitchUmY": 3.45
+            },
+            "mapping": {
+              "swapXY": false,
+              "flipX": false,
+              "flipY": true,
+              "offsetXmm": 0,
+              "offsetYmm": 0,
+              "confirmed": true
+            },
+            "radiometry": {
+              "status": "linear",
+              "channel": "gray",
+              "bitDepth": 16,
+              "iccPresent": false,
+              "cameraLutKnown": true,
+              "detectorLinearityConfirmed": true,
+              "flatFieldStatus": "verified-negligible",
+              "source": "user"
+            },
+            "background": {
+              "method": "corner-median",
+              "degraded": false
+            },
+            "roi": {
+              "rect": {
+                "x0": 0,
+                "y0": 0,
+                "width": 512,
+                "height": 512
+              },
+              "source": "suggested-union",
+              "coverageSigmaX": 5,
+              "coverageSigmaY": 5,
+              "clampedX": false,
+              "clampedY": false,
+              "unionComponentCount": 1
+            },
+            "lab": {
+              "frame": "beamline-xy",
+              "centroidXmm": 0,
+              "centroidYmm": 0,
+              "covXxMm2": 0.10000000000000003,
+              "covYyMm2": 0.10000000000000003,
+              "covXyMm2": 0
+            },
+            "widths": {
+              "wxMm": 0.632455532033676,
+              "wyMm": 0.632455532033676,
+              "sxMm2": 0.40000000000000013,
+              "syMm2": 0.40000000000000013,
+              "d4SigmaXmm": 1.264911064067352,
+              "d4SigmaYmm": 1.264911064067352
+            },
+            "signal": {
+              "sumCounts": 1000000,
+              "absSumCounts": 1000000,
+              "negativeFraction": 0,
+              "finiteFraction": 1
+            },
+            "noise": {
+              "sigmaBCounts": 4,
+              "scaleSource": "mad",
+              "available": true,
+              "mcRealizations": 64,
+              "decimationFactor": 1,
+              "centroidErrorCovMm2": [
+                0,
+                0,
+                0
+              ],
+              "covBiasMm2": [
+                0,
+                0,
+                0
+              ],
+              "widthScatterPercentX": 0.6,
+              "widthScatterPercentY": 0.6,
+              "sVarianceMm4X": 0.000023040000000000013,
+              "sVarianceMm4Y": 0.000023040000000000013,
+              "seed": 99,
+              "prng": "mulberry32-v1"
+            },
+            "sweep": {
+              "status": "usable",
+              "reasons": [],
+              "hadUnclampedExpansion": true,
+              "convergenceX": [],
+              "convergenceY": [],
+              "ringSignalCounts": 0,
+              "ringNullQ99Counts": 1,
+              "ringFarSignalCounts": 0,
+              "ringFarNullQ99Counts": 1,
+              "ringFarClamped": false,
+              "outerExcess": false,
+              "variants": []
+            },
+            "resolution": {
+              "sigmaPxX": 12,
+              "sigmaPxY": 12,
+              "sigmaMinorPx": 12
+            },
+            "truncation": {
+              "boundPercentX": -0.107,
+              "boundPercentY": -0.107
+            },
+            "diagnostics": {
+              "saturated": false,
+              "clipped": false,
+              "edgeTouch": false,
+              "nonFiniteFraction": 0,
+              "beamInBackgroundReference": false,
+              "hotPixelCount": 0,
+              "multiPeak": false
+            },
+            "planeStatus": "usable",
+            "planeReasons": [],
+            "fingerprint": "2d76768768060abcb72ea5dfd605b36d4cd1ab80a4858a19e43899e2fc577867",
+            "warnings": []
+          }
+        ],
+        "weighting": "equal"
+      },
+      {
+        "groupId": "g11",
+        "zMm": 322.5499699470613,
+        "frames": [
+          {
+            "schemaVersion": "1",
+            "frameId": "f11",
+            "zMm": 322.5499699470613,
+            "widthPx": 512,
+            "heightPx": 512,
+            "dtype": "uint16",
+            "calibration": {
+              "pixelPitchUmX": 3.45,
+              "pixelPitchUmY": 3.45
+            },
+            "mapping": {
+              "swapXY": false,
+              "flipX": false,
+              "flipY": true,
+              "offsetXmm": 0,
+              "offsetYmm": 0,
+              "confirmed": true
+            },
+            "radiometry": {
+              "status": "linear",
+              "channel": "gray",
+              "bitDepth": 16,
+              "iccPresent": false,
+              "cameraLutKnown": true,
+              "detectorLinearityConfirmed": true,
+              "flatFieldStatus": "verified-negligible",
+              "source": "user"
+            },
+            "background": {
+              "method": "corner-median",
+              "degraded": false
+            },
+            "roi": {
+              "rect": {
+                "x0": 0,
+                "y0": 0,
+                "width": 512,
+                "height": 512
+              },
+              "source": "suggested-union",
+              "coverageSigmaX": 5,
+              "coverageSigmaY": 5,
+              "clampedX": false,
+              "clampedY": false,
+              "unionComponentCount": 1
+            },
+            "lab": {
+              "frame": "beamline-xy",
+              "centroidXmm": 0,
+              "centroidYmm": 0,
+              "covXxMm2": 0.1,
+              "covYyMm2": 0.1,
+              "covXyMm2": 0
+            },
+            "widths": {
+              "wxMm": 0.6324555320336759,
+              "wyMm": 0.6324555320336759,
+              "sxMm2": 0.4,
+              "syMm2": 0.4,
+              "d4SigmaXmm": 1.2649110640673518,
+              "d4SigmaYmm": 1.2649110640673518
+            },
+            "signal": {
+              "sumCounts": 1000000,
+              "absSumCounts": 1000000,
+              "negativeFraction": 0,
+              "finiteFraction": 1
+            },
+            "noise": {
+              "sigmaBCounts": 4,
+              "scaleSource": "mad",
+              "available": true,
+              "mcRealizations": 64,
+              "decimationFactor": 1,
+              "centroidErrorCovMm2": [
+                0,
+                0,
+                0
+              ],
+              "covBiasMm2": [
+                0,
+                0,
+                0
+              ],
+              "widthScatterPercentX": 0.6,
+              "widthScatterPercentY": 0.6,
+              "sVarianceMm4X": 0.000023040000000000003,
+              "sVarianceMm4Y": 0.000023040000000000003,
+              "seed": 99,
+              "prng": "mulberry32-v1"
+            },
+            "sweep": {
+              "status": "usable",
+              "reasons": [],
+              "hadUnclampedExpansion": true,
+              "convergenceX": [],
+              "convergenceY": [],
+              "ringSignalCounts": 0,
+              "ringNullQ99Counts": 1,
+              "ringFarSignalCounts": 0,
+              "ringFarNullQ99Counts": 1,
+              "ringFarClamped": false,
+              "outerExcess": false,
+              "variants": []
+            },
+            "resolution": {
+              "sigmaPxX": 12,
+              "sigmaPxY": 12,
+              "sigmaMinorPx": 12
+            },
+            "truncation": {
+              "boundPercentX": -0.107,
+              "boundPercentY": -0.107
+            },
+            "diagnostics": {
+              "saturated": false,
+              "clipped": false,
+              "edgeTouch": false,
+              "nonFiniteFraction": 0,
+              "beamInBackgroundReference": false,
+              "hotPixelCount": 0,
+              "multiPeak": false
+            },
+            "planeStatus": "usable",
+            "planeReasons": [],
+            "fingerprint": "475c1a6f02c9d7840fb536be126c3a1820e1e11d2b5d92d16079dcfba2f7e160",
+            "warnings": []
+          }
+        ],
+        "weighting": "equal"
+      }
+    ]
+  }
+}

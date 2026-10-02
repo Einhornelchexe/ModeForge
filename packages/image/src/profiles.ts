@@ -1,3 +1,4 @@
+import { dmath } from "../../core/src/index.ts";
 import type { ImageCalibration } from "./contracts.ts";
 
 // One-dimensional profiles over background-corrected pixel data (S18c-B,
@@ -69,7 +70,7 @@ export type ProfileWidths = {
 // instead of thresholds.ts (which centralizes UI defaults).
 const FWHM_SIGNAL_GUARD_FACTOR = 3;
 // Fraction of the peak used as the 1/e^2 data threshold: peak * exp(-2).
-const ONE_OVER_E_SQUARED = Math.exp(-2);
+const ONE_OVER_E_SQUARED = dmath.exp(-2);
 // FIX 7 (review round B): the ambiguity scan requires an outside sample to
 // clear the threshold by this many sigmaCounts. With a plain >= threshold
 // test, the 1/e^2 threshold of a moderate-SNR Gaussian sits under the noise
@@ -403,8 +404,8 @@ export function extractAxisProfile(
     throw new RangeError("angleRad must be a finite number");
   }
 
-  let cosA = Math.cos(angleRad);
-  let sinA = Math.sin(angleRad);
+  let cosA = dmath.cos(angleRad);
+  let sinA = dmath.sin(angleRad);
   // Snap almost-axis-parallel directions to exact ones: the analyzer feeds
   // exactly pi/2-style angles whose trig residues (~1e-16) would otherwise
   // clip the offset bounds and drag near-zero-weight neighbours into the
@@ -436,7 +437,7 @@ export function extractAxisProfile(
     angleRad,
     ...(calibration !== undefined
       ? {
-          stepUm: Math.sqrt(
+          stepUm: dmath.sqrt(
             (cosA * calibration.pixelPitchUmX) * (cosA * calibration.pixelPitchUmX) +
               (sinA * calibration.pixelPitchUmY) * (sinA * calibration.pixelPitchUmY),
           ),

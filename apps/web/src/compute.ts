@@ -1,9 +1,11 @@
 // Headless-API access for the workbench. The UI computes no physics: every
-// simulation runs through packages/api runHeadlessJob and the results are
+// simulation runs through packages/api (runHeadlessJob, and the canonical plus
+// envelope pair through runModeForgeProjectWithEnvelope) and the results are
 // rendered as-is.
 
 import {
   runHeadlessJob,
+  runModeForgeProjectWithEnvelope,
   type BeamlineComponent,
   type BeamlineResult,
   type ModeForgeProject,
@@ -21,8 +23,24 @@ export function pulseInputOf(state: AppState): PulseInput | undefined {
     : { averagePowerW: d.averagePowerW, repetitionRateHz: d.repetitionRateHz, durationFwhmS: d.durationFwhmS, shape: d.shape };
 }
 
+/**
+ * The project a simulation run is handed. Stage 5b: BOTH archives travel - the
+ * measurement archive and the recovery section. The headless job checks the
+ * source part before it simulates (a recovered beam is bound three-place to its
+ * section and archive), so a run without the section would refuse an honest
+ * recovered source, and a run that silently dropped it would simulate an
+ * unchecked one.
+ */
 export function currentProjectInput(state: AppState): ModeForgeProject {
-  return { version: "0.1", beam: state.project.beam, beamline: state.project.beamline, pulses: pulseInputOf(state) };
+  const project: ModeForgeProject = {
+    version: "0.1",
+    beam: state.project.beam,
+    beamline: state.project.beamline,
+    pulses: pulseInputOf(state),
+  };
+  if (state.project.measuredSource !== undefined) project.measuredSource = state.project.measuredSource;
+  if (state.project.sourceRecovery !== undefined) project.sourceRecovery = state.project.sourceRecovery;
+  return project;
 }
 
 function runProject(project: ModeForgeProject): { result: BeamlineResult | null; errors: string[] } {
@@ -64,29 +82,43 @@ export function densifyComponents(components: BeamlineComponent[], padMm: number
   return out;
 }
 
-export function denseRunFor(beam: ModeForgeProject["beam"], components: BeamlineComponent[], padMm: number): BeamlineResult | null {
-  return runProject({ version: "0.1", beam, beamline: densifyComponents(components, padMm) }).result;
+/**
+ * The densified run for the envelope plot. Stage 5b: it is handed the complete
+ * project context - beam, both archives, pulses - and replaces ONLY the
+ * components; everything the source check reads stays what the project carries.
+ */
+export function denseRunFor(project: ModeForgeProject, components: BeamlineComponent[], padMm: number): BeamlineResult | null {
+  return runProject({ ...project, beamline: densifyComponents(components, padMm) }).result;
 }
 
 let memoKey = "";
 let memo: Sim = { canonical: null, dense: null, errors: [] };
 
+/**
+ * The canonical run and its densified envelope run of the current project.
+ *
+ * Stage 5b: both runs carry the same source part, so they run as ONE chain
+ * through `runModeForgeProjectWithEnvelope` - the source part (a recovered
+ * source recalculated through the validator) is checked once per edit, not
+ * once per run. The pad below is display-only layout construction from the
+ * canonical result; every sample is still computed by the core.
+ */
 export function computeSim(state: AppState): Sim {
   const project = currentProjectInput(state);
   const key = JSON.stringify(project);
   if (key === memoKey) return memo;
-  const canonicalRun = runProject(project);
-  const canonical = canonicalRun.result;
-  let dense: BeamlineResult | null = null;
-  if (canonical && !canonical.warnings.some((w) => w.severity === "error")) {
+  const run = runModeForgeProjectWithEnvelope(project, (canonical) => {
+    if (canonical.warnings.some((w) => w.severity === "error")) return null;
     const end = canonical.zGridMm.at(-1) ?? 0;
     const maxWaistZ = Math.max(...canonical.waists.map((w) => w.zMm + w.rayleighRangeMm * 0.4), 0);
     let pad = Math.max(end * 0.06, maxWaistZ - end + 10);
     if (end === 0) pad = Math.max(maxWaistZ * 1.4, 100);
     pad = Math.min(Math.max(pad, 5), Math.max(end * 1.2, 400));
-    dense = denseRunFor(project.beam, project.beamline, pad);
-  }
+    return densifyComponents(project.beamline, pad);
+  });
   memoKey = key;
-  memo = { canonical, dense, errors: canonicalRun.errors };
+  memo = run.ok
+    ? { canonical: run.canonical.beamline, dense: run.dense, errors: [] }
+    : { canonical: null, dense: null, errors: run.errors };
   return memo;
 }
