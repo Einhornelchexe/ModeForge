@@ -8,7 +8,7 @@ Versions are listed newest first.
 
 - The website moved to https://modeforge.de/. Canonical and language links, Open Graph data, the sitemap and robots.txt now use the new address.
 - The social preview image shows the new address.
-- Added citation metadata (CITATION.cff) for GitHub and Zenodo.
+- Added citation metadata for GitHub (CITATION.cff) and Zenodo (.zenodo.json).
 - The bundled fonts now ship with their license texts (SIL Open Font License 1.1); LICENSING.md lists third-party components.
 
 ## 2.2.0 — unreleased

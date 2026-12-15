@@ -1,0 +1,23 @@
+{
+  "title": "ModeForge",
+  "upload_type": "software",
+  "access_right": "open",
+  "license": "mit",
+  "creators": [
+    {
+      "name": "Feix, Patrick",
+      "affiliation": "Rho-Labs"
+    }
+  ],
+  "description": "<p>ModeForge is a free, open-source laser beamline workbench that runs entirely in the browser. It propagates Gaussian, elliptical/astigmatic and measured M² beams through lenses, windows and apertures with a paraxial ABCD envelope and scalar field propagation, fits M² from caustic scans and multi-plane camera image stacks, analyzes beam profiles from single camera images, imports ZMX/AGF prescriptions, and reports machine-readable validity warnings instead of failing silently.</p><p>Web app: <a href=\"https://modeforge.de/\">https://modeforge.de/</a></p>",
+  "notes": "License map: MIT for everything except packages/image and packages/caustic, which are licensed under AGPL-3.0-or-later (commercial licenses available). Bundled fonts are under the SIL Open Font License 1.1. See LICENSING.md in the archive.",
+  "keywords": [
+    "laser beam propagation",
+    "Gaussian beam",
+    "ABCD matrix",
+    "M² measurement",
+    "beam caustic",
+    "beam profiling",
+    "optics"
+  ]
+}
