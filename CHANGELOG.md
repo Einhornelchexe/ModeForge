@@ -2,6 +2,12 @@
 
 Versions are listed newest first.
 
+## Unreleased
+
+### Changed
+
+- The website moved to https://modeforge.de/. Canonical and language links, Open Graph data, the sitemap and robots.txt now use the new address.
+
 ## 2.2.0 — unreleased
 
 ### New

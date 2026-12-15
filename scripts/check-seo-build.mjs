@@ -2,7 +2,7 @@ import { existsSync, readFileSync, statSync } from "node:fs";
 import { relative, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 
-const SITE_ORIGIN = "https://modeforge.rholabs.de";
+const SITE_ORIGIN = "https://modeforge.de";
 const PAGES = [
   { file: "index.html", lang: "en", url: "/", minChars: 800, kind: "start" },
   { file: "de/index.html", lang: "de", url: "/de/", minChars: 800, kind: "start" },

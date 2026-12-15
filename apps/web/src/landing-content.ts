@@ -290,7 +290,7 @@ export function renderLandingMarkup(lang: Lang): string {
           </div>
           <div style="font: 600 12.5px 'Space Grotesk'; color: #C7CFDB;">${esc(T.footTagline)}</div>
           <div style="font: 400 12px 'Space Grotesk'; color: #97A1B2;">Rho-Labs · Patrick Feix</div>
-          <div style="font: 400 11px 'IBM Plex Mono'; color: #5C6675;">modeforge.rholabs.de</div>
+          <div style="font: 400 11px 'IBM Plex Mono'; color: #5C6675;">modeforge.de</div>
         </div>
         <div style="display: flex; flex-direction: column; gap: 6px;">
           <div style="font: 600 10.5px 'IBM Plex Mono'; letter-spacing: 0.1em; color: #5C6675; margin-bottom: 3px;">${esc(T.footToolsTitle)}</div>

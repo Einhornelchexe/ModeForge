@@ -50,6 +50,6 @@ test("workbench has an indexable static introduction", () => {
 
   const head = html.match(/<head>([\s\S]*?)<\/head>/)?.[1];
   assert.ok(head, "document has a head section");
-  assert.match(head, /<link rel="canonical" href="https:\/\/modeforge\.rholabs\.de\/workbench\.html"\s*\/>/);
+  assert.match(head, /<link rel="canonical" href="https:\/\/modeforge\.de\/workbench\.html"\s*\/>/);
   assert.match(head, /<meta name="robots" content="index, follow"\s*\/>/);
 });

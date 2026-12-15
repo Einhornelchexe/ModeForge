@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://modeforge.rholabs.de/sitemap.xml
+Sitemap: https://modeforge.de/sitemap.xml

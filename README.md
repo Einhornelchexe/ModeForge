@@ -4,7 +4,7 @@
 
 ModeForge is a free, open-source laser beamline workbench that runs entirely in your browser: no install, no sign-up, no server compute. It propagates real laser beams — Gaussian, elliptical/astigmatic, or measured M² beams — through lenses, windows and apertures, and tells you honestly when its approximations stop being trustworthy.
 
-**Live:** https://modeforge.rholabs.de/ — the site and guide are available in English and German.
+**Live:** https://modeforge.de/ — the site and guide are available in English and German.
 
 See the [changelog](CHANGELOG.md) for release updates.
 
@@ -33,7 +33,7 @@ Trust is the product here, so the physics is treated accordingly:
 
 ## Quickstart
 
-Use it online: **https://modeforge.rholabs.de/** — or run it locally:
+Use it online: **https://modeforge.de/** — or run it locally:
 
 ```bash
 npm install

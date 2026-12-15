@@ -5,11 +5,11 @@ test.describe("indexable pages without JavaScript", () => {
   test.use({ javaScriptEnabled: false });
 
   const pages = [
-    { path: "/", lang: "en", canonical: "https://modeforge.rholabs.de/", alternates: true },
-    { path: "/de/", lang: "de", canonical: "https://modeforge.rholabs.de/de/", alternates: true },
-    { path: "/guide.html", lang: "en", canonical: "https://modeforge.rholabs.de/guide.html", alternates: true },
-    { path: "/de/guide.html", lang: "de", canonical: "https://modeforge.rholabs.de/de/guide.html", alternates: true },
-    { path: "/workbench.html", lang: "en", canonical: "https://modeforge.rholabs.de/workbench.html", alternates: false },
+    { path: "/", lang: "en", canonical: "https://modeforge.de/", alternates: true },
+    { path: "/de/", lang: "de", canonical: "https://modeforge.de/de/", alternates: true },
+    { path: "/guide.html", lang: "en", canonical: "https://modeforge.de/guide.html", alternates: true },
+    { path: "/de/guide.html", lang: "de", canonical: "https://modeforge.de/de/guide.html", alternates: true },
+    { path: "/workbench.html", lang: "en", canonical: "https://modeforge.de/workbench.html", alternates: false },
   ];
 
   for (const { path, lang, canonical, alternates } of pages) {

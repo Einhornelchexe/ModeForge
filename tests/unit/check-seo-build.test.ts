@@ -5,7 +5,7 @@ import { join } from "node:path";
 import test from "node:test";
 import { checkSeoBuild } from "../../scripts/check-seo-build.mjs";
 
-const origin = "https://modeforge.rholabs.de";
+const origin = "https://modeforge.de";
 const pageSpecs = [
   { file: "index.html", lang: "en", url: "/", pair: "start", chars: 900, title: "English start" },
   { file: "de/index.html", lang: "de", url: "/de/", pair: "start", chars: 900, title: "Deutscher Start" },

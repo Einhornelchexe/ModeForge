@@ -99,3 +99,11 @@ Umgesetzt wurde die vollständige Variante S1+ mit S2 samt eigenen `/de/`-Seiten
    - Indexierung für `/` und `/de/` beantragen.
 5. **Geduld und Links:** Neue oder überarbeitete Seiten brauchen oft Tage bis Wochen. Bleibt eine Seite bei „Gecrawlt – zurzeit nicht indexiert“, helfen vor allem Links von außen, etwa aus dem GitHub-README, aus Foren oder Fachseiten. Technisch ist dann nichts mehr zu reparieren.
 6. **Bei jedem späteren Release:** `lastmod` der Sitemap auf das Releasedatum setzen. Der Build prüft dabei nur das Format, nicht das Datum.
+
+## Nachtrag 2026-12-15: Umzug auf modeforge.de
+
+- Die Seite zieht von `modeforge.rholabs.de` auf die eigene Domain `modeforge.de` um (Betreiberentscheid). Umgestellt sind Canonical, `hreflang`, Open Graph, JSON-LD, Sitemap (`lastmod` 2026-12-15), `robots.txt`, `404.html`, `CNAME`, `SITE_ORIGIN` im SEO-Gate und die Tests. Die Abschnitte oben bleiben als Stand vom 2026-10-01 stehen.
+- Punkt 1a der Prüfliste gilt ab jetzt so: `modeforge.de` ist eine Apex-Domain. Bei INWX braucht sie vier A-Einträge auf `185.199.108.153`, `185.199.109.153`, `185.199.110.153` und `185.199.111.153`, optional AAAA auf `2606:50c0:8000::153` bis `2606:50c0:8003::153`, dazu `www` als CNAME auf `einhornelchexe.github.io`. Keine Wildcard-Einträge.
+- Der Deploy läuft über einen eigenen GitHub-Actions-Workflow. Dabei wertet GitHub die Datei `CNAME` nicht aus; maßgeblich ist Settings → Pages → Custom domain im öffentlichen Repo. Danach „Enforce HTTPS“ einschalten.
+- Die alte Adresse `modeforge.rholabs.de` leitet per 301 auf `https://modeforge.de/` weiter und wird nicht als zweite Kopie ausgeliefert.
+- Search Console: `modeforge.de` als eigene Property führen, Sitemap `https://modeforge.de/sitemap.xml` einreichen, Indexierung für `/` und `/de/` beantragen.
