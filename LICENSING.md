@@ -24,4 +24,11 @@ listed above. Contributions are accepted under the license of the part they touc
 - `packages/caustic` — AGPL-3.0-or-later, commercial licenses available — caustic and ensemble physics and the back-calculation through a measurement train
 - `packages/api` — aggregation layer: its source is MIT; every build that includes `packages/image` or `packages/caustic` is subject to the AGPL
 
+## Third-party components
+
+These keep their own licenses:
+
+- `apps/web/public/fonts/`: IBM Plex Mono (© 2017 IBM Corp.) and Space Grotesk (© 2020 The Space Grotesk Project Authors), SIL Open Font License 1.1. The license texts sit next to the font files.
+- `packages/core/src/deterministic-math/` and `tests/fixtures/deterministic-math/fdlibm/`: derived from fdlibm 5.3 (© 1993, 2004 Sun Microsystems, Inc.) under Sun's permissive notice, which is kept in the files and reproduced in `packages/core/src/deterministic-math/SOURCES.md`.
+
 © 2026 Patrick Feix (Rho-Labs)

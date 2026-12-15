@@ -1,0 +1,30 @@
+cff-version: 1.2.0
+message: "If you use ModeForge in your work, please cite it using the metadata below."
+type: software
+title: "ModeForge"
+abstract: >-
+  ModeForge is a free, open-source laser beamline workbench that runs entirely in
+  the browser. It propagates Gaussian, elliptical/astigmatic and measured M² beams
+  through lenses, windows and apertures with a paraxial ABCD envelope and scalar
+  field propagation, fits M² from caustic scans and multi-plane camera image stacks,
+  analyzes beam profiles from single camera images, imports ZMX/AGF prescriptions,
+  and reports machine-readable validity warnings instead of failing silently.
+authors:
+  - family-names: "Feix"
+    given-names: "Patrick"
+    affiliation: "Rho-Labs"
+version: "2.2.0"
+date-released: "2026-12-15"
+url: "https://modeforge.de/"
+repository-code: "https://github.com/Einhornelchexe/ModeForge"
+license:
+  - MIT
+  - AGPL-3.0-or-later
+keywords:
+  - laser beam propagation
+  - Gaussian beam
+  - ABCD matrix
+  - M² measurement
+  - beam caustic
+  - beam profiling
+  - optics
